@@ -19,6 +19,17 @@ import (
 	"github.com/yylego/syntaxgo/syntaxgo_reflect"
 )
 
+// TestGen regenerates stub.gen.go, the package-scope wrapping of the stub methods
+// The tag leaves the artifact out, so this run gets through even once a past artifact stops compiling
+// stub_test.go states the matching constraint, since it names the generated API and a tagged run compiles the whole test package
+// See sure.DirectiveSkipGenerate
+//
+// TestGen 重新生成 stub.gen.go，即那些存根方法的包作用域包装
+// 标签会把产物排除在外，于是上一轮产物编译不过时这一趟照样跑得起来
+// stub_test.go 也写了同一道约束，因为它用到了生成出来的 API，而带标签跑测试时整个测试包都要编译
+// 参见 sure.DirectiveSkipGenerate
+//
+//go:generate go test -run ^TestGen$ -tags=sure_generate
 func TestGen(t *testing.T) {
 	packageName := syntaxgo_reflect.GetPkgNameV4(stub)
 	must.Equals("gormcnm", packageName)

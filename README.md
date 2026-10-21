@@ -1,9 +1,13 @@
+<!-- TEMPLATE (EN) BEGIN: BADGES -->
+
 [![GitHub Workflow Status (branch)](https://img.shields.io/github/actions/workflow/status/yylego/gormcnm/release.yml?branch=main&label=BUILD)](https://github.com/yylego/gormcnm/actions/workflows/release.yml?query=branch%3Amain)
 [![GoDoc](https://pkg.go.dev/badge/github.com/yylego/gormcnm)](https://pkg.go.dev/github.com/yylego/gormcnm)
 [![Coverage Status](https://img.shields.io/coveralls/github/yylego/gormcnm/main.svg)](https://coveralls.io/github/yylego/gormcnm?branch=main)
-[![Supported Go Versions](https://img.shields.io/badge/Go-1.24--1.25-lightgrey.svg)](https://github.com/yylego/gormcnm)
+[![Supported Go Versions](https://img.shields.io/badge/Go-1.27%2B-lightgrey.svg)](https://go.dev/)
 [![GitHub Release](https://img.shields.io/github/release/yylego/gormcnm.svg)](https://github.com/yylego/gormcnm/releases)
 [![Go Report Card](https://goreportcard.com/badge/github.com/yylego/gormcnm)](https://goreportcard.com/report/github.com/yylego/gormcnm)
+
+<!-- TEMPLATE (EN) CLOSE: BADGES -->
 
 # GORMCNM
 
@@ -23,7 +27,7 @@
 
 [中文说明](README.zh.md)
 
-<!-- TEMPLATE (EN) END: LANGUAGE NAVIGATION -->
+<!-- TEMPLATE (EN) CLOSE: LANGUAGE NAVIGATION -->
 
 ---
 
@@ -195,6 +199,41 @@ func main() {
 
 ---
 
+## 🔥 Generated Columns with gormcngen
+
+In real projects, column names are generated instead of handwritten: [gormcngen](https://github.com/yylego/gormcngen) reads each model and generates a columns struct plus a `Columns()` method:
+
+```go
+func (c *Example) Columns() *ExampleColumns {
+    return &ExampleColumns{
+        Name: gormcnm.Cnm(c.Name, "name"),
+        Type: gormcnm.Cnm(c.Type, "type"),
+        Rank: gormcnm.Cnm(c.Rank, "rank"),
+    }
+}
+
+type ExampleColumns struct {
+    gormcnm.ColumnOperationClass // Embedded aids, e.g. cls.Qx(...) and cls.Kw(...)
+    Name gormcnm.ColumnName[string]
+    Type gormcnm.ColumnName[string]
+    Rank gormcnm.ColumnName[int]
+}
+```
+
+`gormcnm.Cnm(c.Rank, "rank")` infers the column type from the model field, so a field type change shows up as a compile error until the code is regenerated. Queries then go through `cls`:
+
+```go
+var res Example
+cls := res.Columns()
+err := db.Where(cls.Name.Eq("abc")).Where(cls.Rank.Gt(100)).Order(cls.Rank.Desc()).First(&res).Error
+```
+
+Renaming a model field with the IDE updates every `cls.X` usage at once, and searching references of `cls.Name` finds each query and update touching that column.
+
+👉 See **[gormcngen](https://github.com/yylego/gormcngen)** to set up the generation.
+
+---
+
 ## Core API
 
 The `ColumnName[T]` generic type provides type-safe SQL operations:
@@ -223,6 +262,8 @@ db.Where(columnAge.Lte(65))      // <=
 | `Like(pattern)` | `LIKE pattern`    | `cls.Name.Like("A%")`     |
 | `IsNull()`      | `IS NULL`         | `cls.DeletedAt.IsNull()`  |
 | `IsNotNull()`   | `IS NOT NULL`     | `cls.Email.IsNotNull()`   |
+
+> With `*T` columns, `Eq(nil)` / `Ne(nil)` match no rows in SQL; use `IsNull()` / `IsNotNull()` to match NULL.
 
 ### Update Operations
 
@@ -271,10 +312,11 @@ db.Model(&account).Updates(
 
 ### Aggregates and Ordering
 
-| Method          | SQL                      | Example                            |
-| --------------- | ------------------------ | ---------------------------------- |
-| `Count(alias)`  | `COUNT(column) AS alias` | `db.Select(cls.ID.Count("total"))` |
-| `Ob(direction)` | `ORDER BY`               | `db.Order(cls.Age.Ob("asc").Ox())` |
+| Method             | SQL                        | Example                            |
+| ------------------ | -------------------------- | ---------------------------------- |
+| `Count(alias)`     | `COUNT(column) AS alias`   | `db.Select(cls.ID.Count("total"))` |
+| `Asc()` / `Desc()` | `ORDER BY column ASC/DESC` | `db.Order(cls.Age.Desc())`         |
+| `Ob(direction)`    | `ORDER BY`                 | `db.Order(cls.Age.Ob("asc").Ox())` |
 
 ---
 
@@ -322,6 +364,13 @@ This package includes extension sub-packages for specialized database operations
 
 - 📦 **gormcnmjson** - Type-safe JSON column operations (SQLite JSON functions support)
 
+```go
+meta := gormcnmjson.Raw(cls.Meta)
+db.Where(meta.Get[string]("brand").Eq("Apple"))                     // meta ->> '$.brand'
+db.Where(meta.Get[float64]("score").Gte(4.5))                       // CAST(meta ->> '$.score' AS REAL)
+db.Model(&product).Update(cls.Meta.Name(), meta.Set("price", 1099)) // JSON_SET with bound params
+```
+
 **Future Extensions** (planned):
 
 | Package     | Purpose                | Status  |
@@ -342,7 +391,7 @@ Explore the complete GORM ecosystem with these integrated packages:
 - **[gormcngen](https://github.com/yylego/gormcngen)** - Code generation tool using AST, enables type-safe GORM operations
 - **[gormrepo](https://github.com/yylego/gormrepo)** - Repo pattern implementation with GORM best practices
 - **[gormmom](https://github.com/yylego/gormmom)** - Native language GORM tag generation engine with smart column naming
-- **[gormzhcn](https://github.com/go-zwbc/gormzhcn)** - Complete Chinese programming interface with GORM
+- **[gormzhcn](https://github.com/yylego/gormzhcn)** - Complete Chinese programming interface with GORM
 
 Each package targets different aspects of GORM development, from localization to type-safe operations and code generation.
 
@@ -406,10 +455,4 @@ Welcome to contribute to this project via submitting merge requests and reportin
 
 **Have Fun Coding with this package!** 🎉🎉🎉
 
-<!-- TEMPLATE (EN) END: STANDARD PROJECT FOOTER -->
-
----
-
-## 📈 GitHub Stars
-
-[![Starring](https://starchart.cc/yylego/gormcnm.svg?variant=adaptive)](https://starchart.cc/yylego/gormcnm)
+<!-- TEMPLATE (EN) CLOSE: STANDARD PROJECT FOOTER -->

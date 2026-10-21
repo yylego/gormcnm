@@ -85,9 +85,9 @@ func (tc *TableColumn[TYPE]) Cnm() ColumnName[TYPE] {
 	return ColumnName[TYPE](tc.Name())
 }
 
-// Ob creates an OrderByBottle object to specify ordering based on the column name and direction.
-// Ob 基于列名和方向创建一个 OrderByBottle 对象用于指定排序。
-func (tc *TableColumn[TYPE]) Ob(direction string) OrderByBottle {
+// Ob creates an Ordering object that sorts on the column name in the given direction.
+// Ob 基于列名和方向创建一个 Ordering 对象用于指定排序。
+func (tc *TableColumn[TYPE]) Ob(direction string) Ordering {
 	return tc.Cnm().Ob(direction)
 }
 

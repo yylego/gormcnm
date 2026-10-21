@@ -11,6 +11,8 @@ import (
 	"fmt"
 
 	"github.com/yylego/gormcnm"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // Column represents a JSON column with type-safe SQL operations
@@ -49,15 +51,26 @@ func (co Column) Name() string {
 	return co.name
 }
 
-// Get extracts a JSON value as text using the ->> operation
-// Returns a type-safe string ColumnName to allow chaining conditions
+// jsonValue lists the Go types that a JSON leaf value maps to; Get and Set reject types outside this set at compile time
+// jsonValue 列出 JSON 标量能对应的 Go 类型；Get 和 Set 传入其他类型会编译失败
+type jsonValue interface {
+	~string | ~int | ~int64 | ~float64 | ~bool
+}
+
+// Get extracts a JSON value using the ->> operation as a typed ColumnName, e.g. Get[string]("brand"), Get[int]("price")
+// Integers and booleans get CAST AS INTEGER, floats get CAST AS REAL, so comparisons work on the right type
 //
-// Get 使用 ->> 操作将 JSON 值提取为文本
-// 返回类型安全的字符串 ColumnName 用于链式条件
-func (co Column) Get(path string) gormcnm.ColumnName[string] {
-	return gormcnm.ColumnName[string](
-		fmt.Sprintf("%s ->> '$.%s'", co.name, path),
-	)
+// Get 使用 ->> 操作提取 JSON 值，返回带类型的 ColumnName，如 Get[string]("brand")、Get[int]("price")
+// 整数和布尔转为 INTEGER、浮点转为 REAL，比较时按正确的类型进行
+func (co Column) Get[T jsonValue](path string) gormcnm.ColumnName[T] {
+	stmt := fmt.Sprintf("%s ->> '$.%s'", co.name, path)
+	switch any(*new(T)).(type) {
+	case int, int64, bool:
+		stmt = "CAST(" + stmt + " AS INTEGER)"
+	case float64:
+		stmt = "CAST(" + stmt + " AS REAL)"
+	}
+	return gormcnm.ColumnName[T](stmt)
 }
 
 // Extract extracts a JSON sub-object using the -> operation
@@ -69,17 +82,6 @@ func (co Column) Extract(path string) Column {
 	return Column{
 		name: fmt.Sprintf("%s -> '$.%s'", co.name, path),
 	}
-}
-
-// GetInt extracts a JSON value as an int with type casting
-// Returns a type-safe int ColumnName to use in numeric comparisons
-//
-// GetInt 将 JSON 值提取为整数并进行类型转换
-// 返回类型安全的 int ColumnName 用于数值比较
-func (co Column) GetInt(path string) gormcnm.ColumnName[int] {
-	return gormcnm.ColumnName[int](
-		fmt.Sprintf("CAST(%s ->> '$.%s' AS INTEGER)", co.name, path),
-	)
 }
 
 // Length returns the length of a JSON text/object using JSON_ARRAY_LENGTH
@@ -125,15 +127,17 @@ func (co Column) Valid() gormcnm.ColumnName[int] {
 	)
 }
 
-// Set updates a JSON value at the specified path using JSON_SET
-// Returns a Column with the modified expression, intended to be used in UPDATE statements
+// Set updates a JSON value at the specified path using JSON_SET, binding path and value as SQL params
+// Numeric values remain numeric in JSON, and quotes inside text values need no escaping
+// The value type is limited to JSON scalars and inferred from the argument, e.g. Set("price", 1099)
+// Returns a GORM expression to pass as the new column value in UPDATE statements
 //
-// Set 使用 JSON_SET 在指定路径更新 JSON 值
-// 返回包含修改表达式的 Column 用于 UPDATE 语句
-func (co Column) Set(path string, value interface{}) Column {
-	return Column{
-		name: fmt.Sprintf("JSON_SET(%s, '$.%s', '%v')", co.name, path, value),
-	}
+// Set 使用 JSON_SET 在指定路径更新 JSON 值，路径和值都作为 SQL 参数绑定
+// 数字保持 JSON 数字类型，文本里的引号无需转义
+// 值的类型限定为 JSON 标量，并从参数自动推断，如 Set("price", 1099)
+// 返回 GORM 表达式，在 UPDATE 语句中作为该列的新值传入
+func (co Column) Set[T jsonValue](path string, value T) clause.Expr {
+	return gorm.Expr("JSON_SET("+co.name+", ?, ?)", "$."+path, value)
 }
 
 // Remove deletes a value at the specified path using JSON_REMOVE

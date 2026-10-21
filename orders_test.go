@@ -1,9 +1,9 @@
 // Package gormcnm tests validate ordering operations and sort statement construction
-// Auto verifies OrderByBottle features with GORM Order clauses
+// Auto verifies Ordering features with GORM Order clauses
 // Tests examine basic ordering, combined sorting, and SQL execution
 //
 // gormcnm 测试包验证排序操作和排序语句构建
-// 自动验证 OrderByBottle 功能与 GORM Order 子句
+// 自动验证 Ordering 功能与 GORM Order 子句
 // 测试涵盖基础排序、组合排序和查询执行
 package gormcnm
 
@@ -16,7 +16,7 @@ import (
 	"github.com/yylego/rese"
 )
 
-func TestOrderByBottle_Ob(t *testing.T) {
+func TestOrdering_Ob(t *testing.T) {
 	type Example struct {
 		Name string `gorm:"primary_key;type:varchar(100);"`
 		Type string `gorm:"column:type;"`
@@ -37,7 +37,7 @@ func TestOrderByBottle_Ob(t *testing.T) {
 	t.Run("case-1", func(t *testing.T) {
 		var res []*Example
 		require.NoError(t, db.Where(columnName.In([]string{"abc", "aaa"})).
-			Order(columnName.OrderByBottle("asc").
+			Order(columnName.Ob("asc").
 				Ob(columnType.Ob("desc")).
 				Ox()).
 			Find(&res).Error)
@@ -49,7 +49,7 @@ func TestOrderByBottle_Ob(t *testing.T) {
 		var res []*Example
 		require.NoError(t, db.Where(columnName.In([]string{"abc", "aaa"})).
 			Order(columnName.Ob("desc").
-				OrderByBottle(columnType.Ob("asc")).
+				Ob(columnType.Ob("asc")).
 				Orders()).
 			Find(&res).Error)
 		require.Equal(t, "abc", res[0].Name)

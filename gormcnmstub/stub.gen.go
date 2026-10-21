@@ -1,6 +1,9 @@
 // Code generated using sure/cls_stub_gen. DO NOT EDIT.
 // This file was auto generated via github.com/yylego/sure
-// Generated from: stub.gen_test.go:35 -> gormcnmstub.TestGen
+
+//go:build !sure_generate
+
+// Generated from: stub.gen_test.go:46 -> gormcnmstub.TestGen
 // ========== SURE:DO-NOT-EDIT-SECTION:END ==========
 
 package gormcnmstub
@@ -47,7 +50,7 @@ func Kw(columnName string, value interface{}) gormcnm.ColumnValueMap {
 func Where(db *gorm.DB, qxs ...*gormcnm.QxConjunction) *gorm.DB {
 	return stub.Where(db, qxs...)
 }
-func OrderByColumns(db *gorm.DB, obs ...gormcnm.OrderByBottle) *gorm.DB {
+func OrderByColumns(db *gorm.DB, obs ...gormcnm.Ordering) *gorm.DB {
 	return stub.OrderByColumns(db, obs...)
 }
 func UpdateColumns(db *gorm.DB, kws ...gormcnm.ColumnValueMap) *gorm.DB {

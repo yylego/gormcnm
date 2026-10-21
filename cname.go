@@ -128,6 +128,7 @@ func (columnName ColumnName[TYPE]) Op(op string, x TYPE) (string, TYPE) {
 //
 // Both generate: "WHERE name = ? AND rank = ?"
 // Benefits: Type-safe operations, no typos, IDE autocompletion, refactoring support
+// With *T columns, Eq(nil) yields "column=?" bound to NULL, which matches no rows in SQL; use IsNull() to match NULL.
 //
 // Eq 创建一个 SQL 语句来判断列是否等于给定的值。
 // 最常用的相等比较方法，具有类型安全和简洁语法
@@ -148,6 +149,7 @@ func (columnName ColumnName[TYPE]) Op(op string, x TYPE) (string, TYPE) {
 //
 // 都生成："WHERE name = ? AND rank = ?"
 // 优势：类型安全、无拼写错误、IDE 自动补全、重构支持
+// 指针类型的列传 nil 会生成与 NULL 的等值比较，在 SQL 里匹配不到任何行；判断 NULL 请用 IsNull()。
 func (columnName ColumnName[TYPE]) Eq(x TYPE) (string, TYPE) {
 	return string(columnName) + "=?", x
 }
@@ -177,7 +179,9 @@ func (columnName ColumnName[TYPE]) Lte(x TYPE) (string, TYPE) {
 }
 
 // Ne creates a SQL statement to check if the column is not the same as a given value.
+// With *T columns, Ne(nil) matches no rows in SQL; use IsNotNull() to match non-NULL values.
 // Ne 创建一个 SQL 语句来判断列是否不等于给定的值。
+// 指针类型的列传 nil 在 SQL 里匹配不到任何行；判断非 NULL 请用 IsNotNull()。
 func (columnName ColumnName[TYPE]) Ne(x TYPE) (string, TYPE) {
 	return string(columnName) + "!=?", x
 }
@@ -207,7 +211,9 @@ func (columnName ColumnName[TYPE]) NotLike(x TYPE) (string, TYPE) {
 }
 
 // NotEq creates a SQL statement to check if the column is not the same as a given value.
+// With *T columns, NotEq(nil) matches no rows in SQL; use IsNotNull() to match non-NULL values.
 // NotEq 创建一个 SQL 语句来判断列是否不等于给定的值。
+// 指针类型的列传 nil 在 SQL 里匹配不到任何行；判断非 NULL 请用 IsNotNull()。
 func (columnName ColumnName[TYPE]) NotEq(x TYPE) (string, TYPE) {
 	return string(columnName) + "!=?", x
 }

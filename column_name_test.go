@@ -14,6 +14,7 @@ import (
 	"github.com/yylego/gormcnm/internal/tests"
 	"github.com/yylego/neatjson/neatjsons"
 	"github.com/yylego/rese"
+	"gorm.io/gorm"
 )
 
 func TestColumnName_SafeCnm(t *testing.T) {
@@ -273,4 +274,43 @@ func TestColumnName_AggregateOperations(t *testing.T) {
 		require.Equal(t, 80.0, res.Minimum)
 		t.Log("min:", res.Minimum)
 	})
+}
+
+func TestColumnName_AscDesc(t *testing.T) {
+	type Example struct {
+		ID    int `gorm:"primary_key"`
+		Group string
+		Score int
+	}
+
+	const (
+		columnID    = ColumnName[int]("id")
+		columnGroup = ColumnName[string]("`group`")
+		columnScore = ColumnName[int]("score")
+	)
+
+	db := tests.NewMemDB(t)
+	require.NoError(t, db.AutoMigrate(&Example{}))
+	require.NoError(t, db.Create([]*Example{
+		{ID: 1, Group: "b", Score: 70},
+		{ID: 2, Group: "a", Score: 90},
+		{ID: 3, Group: "b", Score: 90},
+		{ID: 4, Group: "a", Score: 60},
+	}).Error)
+
+	var rows []*Example
+	require.NoError(t, db.Order(columnGroup.Asc()).Order(columnScore.Desc()).Find(&rows).Error)
+	var ids []int
+	for _, row := range rows {
+		ids = append(ids, row.ID)
+	}
+	require.Equal(t, []int{2, 4, 3, 1}, ids)
+
+	// Expressions pass through without quoting, same as Ob
+	// 表达式原样传入、不加引号，与 Ob 一致
+	expression := ColumnName[int]("score % 7")
+	stmt := db.ToSQL(func(tx *gorm.DB) *gorm.DB {
+		return tx.Model(&Example{}).Order(expression.Desc()).Find(&rows)
+	})
+	require.Contains(t, stmt, "ORDER BY score % 7 DESC")
 }

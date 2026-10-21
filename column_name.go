@@ -74,14 +74,24 @@ func (columnName ColumnName[TYPE]) ExprReplace(oldValue, newValue TYPE) clause.E
 
 // Ob creates an ordering clause with the specified direction (ASC or DESC) when using this column.
 // Ob: 创建一个带有指定方向（ASC 或 DESC）的 ORDER BY 子句。
-func (columnName ColumnName[TYPE]) Ob(direction string) OrderByBottle {
-	return OrderByBottle(string(columnName) + " " + direction)
+func (columnName ColumnName[TYPE]) Ob(direction string) Ordering {
+	return Ordering(string(columnName) + " " + direction)
 }
 
-// OrderByBottle creates an ordering clause with the given direction (ASC or DESC) when using this column.
-// OrderByBottle: 创建一个带有给定方向（ASC 或 DESC）的 ORDER BY 子句。
-func (columnName ColumnName[TYPE]) OrderByBottle(direction string) OrderByBottle {
-	return OrderByBottle(string(columnName) + " " + direction)
+// Asc creates an ascending ORDER BY column as a GORM clause, used as db.Order(cls.Name.Asc()).
+// The column name is passed as-is (Raw), matching Ob, so expressions and table-qualified names remain intact.
+// Asc: 创建 GORM 识别的升序排序子句，用法 db.Order(cls.Name.Asc())。
+// 列名原样传入（Raw），与 Ob 一致，表达式和带表名的列名都不会被改写。
+func (columnName ColumnName[TYPE]) Asc() clause.OrderByColumn {
+	return clause.OrderByColumn{Column: clause.Column{Name: string(columnName), Raw: true}}
+}
+
+// Desc creates a descending ORDER BY column as a GORM clause, used as db.Order(cls.Name.Desc()).
+// The column name is passed as-is (Raw), matching Ob, so expressions and table-qualified names remain intact.
+// Desc: 创建 GORM 识别的降序排序子句，用法 db.Order(cls.Name.Desc())。
+// 列名原样传入（Raw），与 Ob 一致，表达式和带表名的列名都不会被改写。
+func (columnName ColumnName[TYPE]) Desc() clause.OrderByColumn {
+	return clause.OrderByColumn{Column: clause.Column{Name: string(columnName), Raw: true}, Desc: true}
 }
 
 // Qc creates a condition when using the provided op (e.g., '=', '>', etc.) with this column.

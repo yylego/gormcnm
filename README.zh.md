@@ -1,9 +1,13 @@
+<!-- TEMPLATE (ZH) BEGIN: BADGES -->
+
 [![GitHub Workflow Status (branch)](https://img.shields.io/github/actions/workflow/status/yylego/gormcnm/release.yml?branch=main&label=BUILD)](https://github.com/yylego/gormcnm/actions/workflows/release.yml?query=branch%3Amain)
 [![GoDoc](https://pkg.go.dev/badge/github.com/yylego/gormcnm)](https://pkg.go.dev/github.com/yylego/gormcnm)
 [![Coverage Status](https://img.shields.io/coveralls/github/yylego/gormcnm/main.svg)](https://coveralls.io/github/yylego/gormcnm?branch=main)
-[![Supported Go Versions](https://img.shields.io/badge/Go-1.24--1.25-lightgrey.svg)](https://github.com/yylego/gormcnm)
+[![Supported Go Versions](https://img.shields.io/badge/Go-1.27%2B-lightgrey.svg)](https://go.dev/)
 [![GitHub Release](https://img.shields.io/github/release/yylego/gormcnm.svg)](https://github.com/yylego/gormcnm/releases)
 [![Go Report Card](https://goreportcard.com/badge/github.com/yylego/gormcnm)](https://goreportcard.com/report/github.com/yylego/gormcnm)
+
+<!-- TEMPLATE (ZH) CLOSE: BADGES -->
 
 # GORMCNM
 
@@ -23,7 +27,7 @@
 
 [ENGLISH README](README.md)
 
-<!-- TEMPLATE (ZH) END: LANGUAGE NAVIGATION -->
+<!-- TEMPLATE (ZH) CLOSE: LANGUAGE NAVIGATION -->
 
 ---
 
@@ -195,6 +199,41 @@ func main() {
 
 ---
 
+## 🔥 用 gormcngen 生成列名
+
+实际项目里列名靠生成而不是手写：[gormcngen](https://github.com/yylego/gormcngen) 读取每个模型，生成列结构体和 `Columns()` 方法：
+
+```go
+func (c *Example) Columns() *ExampleColumns {
+    return &ExampleColumns{
+        Name: gormcnm.Cnm(c.Name, "name"),
+        Type: gormcnm.Cnm(c.Type, "type"),
+        Rank: gormcnm.Cnm(c.Rank, "rank"),
+    }
+}
+
+type ExampleColumns struct {
+    gormcnm.ColumnOperationClass // Embedded aids, e.g. cls.Qx(...) and cls.Kw(...)
+    Name gormcnm.ColumnName[string]
+    Type gormcnm.ColumnName[string]
+    Rank gormcnm.ColumnName[int]
+}
+```
+
+`gormcnm.Cnm(c.Rank, "rank")` 从模型字段推断列的类型，字段类型一改，重新生成之前就会编译报错。之后通过 `cls` 写查询：
+
+```go
+var res Example
+cls := res.Columns()
+err := db.Where(cls.Name.Eq("abc")).Where(cls.Rank.Gt(100)).Order(cls.Rank.Desc()).First(&res).Error
+```
+
+用 IDE 给模型字段改名时，所有 `cls.X` 的用法会一起改掉；查找 `cls.Name` 的引用，就能找到读写这一列的全部查询和更新。
+
+👉 查看 **[gormcngen](https://github.com/yylego/gormcngen)** 了解如何配置生成。
+
+---
+
 ## 核心 API
 
 `ColumnName[T]` 泛型类型提供类型安全的 SQL 操作：
@@ -223,6 +262,8 @@ db.Where(columnAge.Lte(65))      // <=
 | `Like(pattern)` | `LIKE pattern`    | `cls.Name.Like("A%")`     |
 | `IsNull()`      | `IS NULL`         | `cls.DeletedAt.IsNull()`  |
 | `IsNotNull()`   | `IS NOT NULL`     | `cls.Email.IsNotNull()`   |
+
+> 指针类型（`*T`）的列传 `Eq(nil)` / `Ne(nil)` 在 SQL 里匹配不到任何行；判断 NULL 请用 `IsNull()` / `IsNotNull()`。
 
 ### 更新操作
 
@@ -271,10 +312,11 @@ db.Model(&account).Updates(
 
 ### 聚合与排序
 
-| 方法            | SQL                      | 示例                               |
-| --------------- | ------------------------ | ---------------------------------- |
-| `Count(alias)`  | `COUNT(column) AS alias` | `db.Select(cls.ID.Count("total"))` |
-| `Ob(direction)` | `ORDER BY`               | `db.Order(cls.Age.Ob("asc").Ox())` |
+| 方法               | SQL                        | 示例                               |
+| ------------------ | -------------------------- | ---------------------------------- |
+| `Count(alias)`     | `COUNT(column) AS alias`   | `db.Select(cls.ID.Count("total"))` |
+| `Asc()` / `Desc()` | `ORDER BY column ASC/DESC` | `db.Order(cls.Age.Desc())`         |
+| `Ob(direction)`    | `ORDER BY`                 | `db.Order(cls.Age.Ob("asc").Ox())` |
 
 ---
 
@@ -322,6 +364,13 @@ err := repo.With(ctx, db).Updates(
 
 - 📦 **gormcnmjson** - 类型安全的 JSON 列操作（支持 SQLite JSON 函数）
 
+```go
+meta := gormcnmjson.Raw(cls.Meta)
+db.Where(meta.Get[string]("brand").Eq("Apple"))                     // meta ->> '$.brand'
+db.Where(meta.Get[float64]("score").Gte(4.5))                       // CAST(meta ->> '$.score' AS REAL)
+db.Model(&product).Update(cls.Meta.Name(), meta.Set("price", 1099)) // JSON_SET with bound params
+```
+
 **未来扩展**（计划中）：
 
 | 包名        | 用途         | 状态   |
@@ -342,7 +391,7 @@ err := repo.With(ctx, db).Updates(
 - **[gormcngen](https://github.com/yylego/gormcngen)** - 使用 AST 的代码生成工具，支持类型安全的 GORM 操作
 - **[gormrepo](https://github.com/yylego/gormrepo)** - Repo 模式实现，遵循 GORM 最佳实践
 - **[gormmom](https://github.com/yylego/gormmom)** - 原生语言 GORM 标签生成引擎，支持智能列名
-- **[gormzhcn](https://github.com/go-zwbc/gormzhcn)** - 完整的 GORM 中文编程接口
+- **[gormzhcn](https://github.com/yylego/gormzhcn)** - 完整的 GORM 中文编程接口
 
 每个包针对 GORM 开发的不同方面，从本地化到类型安全和代码生成。
 
@@ -406,10 +455,4 @@ MIT 许可证 - 详见 [LICENSE](LICENSE)。
 
 **祝你用这个包编程愉快！** 🎉🎉🎉
 
-<!-- TEMPLATE (ZH) END: STANDARD PROJECT FOOTER -->
-
----
-
-## 📈 GitHub Stars
-
-[![starring](https://starchart.cc/yylego/gormcnm.svg?variant=adaptive)](https://starchart.cc/yylego/gormcnm)
+<!-- TEMPLATE (ZH) CLOSE: STANDARD PROJECT FOOTER -->

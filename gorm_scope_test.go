@@ -17,7 +17,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func TestOrderByBottle_Scope(t *testing.T) {
+func TestOrdering_Scope(t *testing.T) {
 	type Example struct {
 		Name string `gorm:"primary_key;type:varchar(100);"`
 		Type string `gorm:"column:type;"`
@@ -38,7 +38,7 @@ func TestOrderByBottle_Scope(t *testing.T) {
 	t.Run("case-1", func(t *testing.T) {
 		var res []*Example
 		require.NoError(t, db.Where(columnName.In([]string{"abc", "aaa"})).
-			Scopes(columnName.OrderByBottle("asc").
+			Scopes(columnName.Ob("asc").
 				Ob(columnType.Ob("desc")).
 				Scope()).
 			Find(&res).Error)
@@ -51,7 +51,7 @@ func TestOrderByBottle_Scope(t *testing.T) {
 		var res []*Example
 		require.NoError(t, db.Where(columnName.In([]string{"abc", "aaa"})).
 			Scopes(columnName.Ob("desc").
-				OrderByBottle(columnType.OrderByBottle("asc")).
+				Ob(columnType.Ob("asc")).
 				Scope()).
 			Find(&res).Error)
 		require.Equal(t, "abc", res[0].Name)

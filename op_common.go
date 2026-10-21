@@ -98,9 +98,9 @@ func (common *ColumnOperationClass) Where(db *gorm.DB, qxs ...*QxConjunction) *g
 	return db
 }
 
-// OrderByColumns applies the provided OrderByBottle objects to the given gorm.DB statement.
-// OrderByColumns 将提供的 OrderByBottle 对象应用到给定的 gorm.DB 语句。
-func (common *ColumnOperationClass) OrderByColumns(db *gorm.DB, obs ...OrderByBottle) *gorm.DB {
+// OrderByColumns applies the provided Ordering objects to the given gorm.DB statement.
+// OrderByColumns 将提供的 Ordering 对象应用到给定的 gorm.DB 语句。
+func (common *ColumnOperationClass) OrderByColumns(db *gorm.DB, obs ...Ordering) *gorm.DB {
 	for _, ob := range obs {
 		db = db.Order(ob.Ox())
 	}

@@ -37,14 +37,14 @@ func TestColumn_Get(t *testing.T) {
 		must.Done(db.Create(&products).Error)
 
 		var results []Product
-		require.NoError(t, db.Where(gormcnmjson.Raw(columnMeta).Get("brand").Eq("Apple")).Find(&results).Error)
+		require.NoError(t, db.Where(gormcnmjson.Raw(columnMeta).Get[string]("brand").Eq("Apple")).Find(&results).Error)
 
 		require.Len(t, results, 1)
 		require.Equal(t, "iPhone", results[0].Name)
 	})
 }
 
-func TestColumn_GetInt(t *testing.T) {
+func TestColumn_Get_Int(t *testing.T) {
 	tests.NewDBRun(t, func(db *gorm.DB) {
 		must.Done(db.AutoMigrate(&Product{}))
 
@@ -57,10 +57,32 @@ func TestColumn_GetInt(t *testing.T) {
 		must.Done(db.Create(&products).Error)
 
 		var results []Product
-		require.NoError(t, db.Where(gormcnmjson.Raw(columnMeta).GetInt("price").Gt(1000)).Find(&results).Error)
+		require.NoError(t, db.Where(gormcnmjson.Raw(columnMeta).Get[int]("price").Gt(1000)).Find(&results).Error)
 
 		require.Len(t, results, 1)
 		require.Equal(t, "MacBook", results[0].Name)
+	})
+}
+
+func TestColumn_Get_FloatAndBool(t *testing.T) {
+	tests.NewDBRun(t, func(db *gorm.DB) {
+		must.Done(db.AutoMigrate(&Product{}))
+
+		products := []Product{
+			{Code: "P001", Name: "iPhone", Meta: datatypes.JSON([]byte(`{"score":4.8,"hot":true}`))},
+			{Code: "P002", Name: "Mate60", Meta: datatypes.JSON([]byte(`{"score":4.5,"hot":false}`))},
+			{Code: "P003", Name: "Mi14", Meta: datatypes.JSON([]byte(`{"score":4.9,"hot":true}`))},
+		}
+		must.Done(db.Create(&products).Error)
+
+		meta := gormcnmjson.Raw(columnMeta)
+		var names []string
+		require.NoError(t, db.Model(&Product{}).Where(meta.Get[float64]("score").Gte(4.8)).Order(columnCode.Name()).Pluck(string(columnName), &names).Error)
+		require.Equal(t, []string{"iPhone", "Mi14"}, names)
+
+		names = nil
+		require.NoError(t, db.Model(&Product{}).Where(meta.Get[bool]("hot").Eq(false)).Pluck(string(columnName), &names).Error)
+		require.Equal(t, []string{"Mate60"}, names)
 	})
 }
 
@@ -168,14 +190,25 @@ func TestColumn_Update(t *testing.T) {
 
 		require.NoError(t, db.Model(&Product{}).
 			Where(columnCode.Eq("P001")).
-			Update(string(columnMeta), gorm.Expr(gormcnmjson.Raw(columnMeta).Set("price", 1099).Name())).Error)
+			Update(string(columnMeta), gormcnmjson.Raw(columnMeta).Set("price", 1099)).Error)
+		// Quotes in a text value are bound as a param, not spliced into the SQL
+		// 文本值里的引号作为参数绑定，不会拼进 SQL
+		require.NoError(t, db.Model(&Product{}).
+			Where(columnCode.Eq("P001")).
+			Update(string(columnMeta), gormcnmjson.Raw(columnMeta).Set("brand", `O'Brien "Apple"`)).Error)
 
 		var updated Product
 		require.NoError(t, db.Where(columnCode.Eq("P001")).First(&updated).Error)
 
 		var meta map[string]interface{}
 		require.NoError(t, json.Unmarshal(updated.Meta, &meta))
-		require.Equal(t, "1099", meta["price"])
+		require.Equal(t, float64(1099), meta["price"])
+		require.Equal(t, `O'Brien "Apple"`, meta["brand"])
+
+		var others []Product
+		require.NoError(t, db.Where(columnCode.Ne("P001")).Order(columnCode.Name()).Find(&others).Error)
+		require.Len(t, others, 2)
+		require.JSONEq(t, `{"brand":"HuaWei","price":899}`, string(others[0].Meta))
 	})
 }
 
@@ -199,7 +232,7 @@ func TestColumn_New(t *testing.T) {
 		must.Done(db.Create(&products).Error)
 
 		var results []ProductWithString
-		require.NoError(t, db.Where(gormcnmjson.New(stringMeta).Get("brand").Eq("Apple")).Find(&results).Error)
+		require.NoError(t, db.Where(gormcnmjson.New(stringMeta).Get[string]("brand").Eq("Apple")).Find(&results).Error)
 
 		require.Len(t, results, 1)
 		require.Equal(t, "iPhone", results[0].Name)

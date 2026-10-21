@@ -1,3 +1,5 @@
+//go:build !sure_generate
+
 // Package gormcnmstub_test validates stub implementation with integration tests
 // Auto verifies stub wrapping functions with actual GORM database operations
 // Tests examine condition logic, select statements, and column operations
