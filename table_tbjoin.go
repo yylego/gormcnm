@@ -15,25 +15,25 @@ import (
 
 // LEFTJOIN creates a left join operation on the specified table.
 // LEFTJOIN 给指定表创建一个左连接操作。
-func (common *ColumnOperationClass) LEFTJOIN(tableName string) *TableJoin {
+func (op *ColumnOperationClass) LEFTJOIN(tableName string) *TableJoin {
 	return newTableJoin(clause.LeftJoin, tableName)
 }
 
 // RIGHTJOIN creates a right join operation on the specified table.
 // RIGHTJOIN 给指定表创建一个右连接操作。
-func (common *ColumnOperationClass) RIGHTJOIN(tableName string) *TableJoin {
+func (op *ColumnOperationClass) RIGHTJOIN(tableName string) *TableJoin {
 	return newTableJoin(clause.RightJoin, tableName)
 }
 
 // INNERJOIN creates an INNER join operation on the specified table.
 // INNERJOIN 给指定表创建一个内连接操作。
-func (common *ColumnOperationClass) INNERJOIN(tableName string) *TableJoin {
+func (op *ColumnOperationClass) INNERJOIN(tableName string) *TableJoin {
 	return newTableJoin(clause.InnerJoin, tableName)
 }
 
 // CROSSJOIN creates a cross join operation on the specified table.
 // CROSSJOIN 给指定表创建一个交叉连接操作。
-func (common *ColumnOperationClass) CROSSJOIN(tableName string) *TableJoin {
+func (op *ColumnOperationClass) CROSSJOIN(tableName string) *TableJoin {
 	return newTableJoin(clause.CrossJoin, tableName)
 }
 
@@ -60,6 +60,6 @@ func newTableJoin(whichJoin clause.JoinType, tableName string) *TableJoin {
 
 // On generates the SQL ON clause for the join, combining multiple statements with "AND".
 // On 给连接生成 SQL 的 ON 子句，将多个语句用 "AND" 组合。
-func (op *TableJoin) On(stmts ...string) string {
-	return string(op.whichJoin) + " JOIN " + op.tableName + " ON " + strings.Join(stmts, " AND ")
+func (tt *TableJoin) On(stmts ...string) string {
+	return string(tt.whichJoin) + " JOIN " + tt.tableName + " ON " + strings.Join(stmts, " AND ")
 }

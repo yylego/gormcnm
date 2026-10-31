@@ -215,7 +215,7 @@ func (columnName ColumnName[TYPE]) NotLike(x TYPE) (string, TYPE) {
 // NotEq 创建一个 SQL 语句来判断列是否不等于给定的值。
 // 指针类型的列传 nil 在 SQL 里匹配不到任何行；判断非 NULL 请用 IsNotNull()。
 func (columnName ColumnName[TYPE]) NotEq(x TYPE) (string, TYPE) {
-	return string(columnName) + "!=?", x
+	return columnName.Ne(x)
 }
 
 // IsNULL creates a SQL statement to check if the column is NULL.
@@ -227,7 +227,7 @@ func (columnName ColumnName[TYPE]) IsNULL() string {
 // IsNull creates a SQL statement to check if the column is NULL.
 // IsNull 创建一个 SQL 语句来判断列是否为 NULL。
 func (columnName ColumnName[TYPE]) IsNull() string {
-	return string(columnName) + " IS NULL"
+	return columnName.IsNULL()
 }
 
 // IsNotNULL creates a SQL statement to check if the column is not NULL.
@@ -239,7 +239,7 @@ func (columnName ColumnName[TYPE]) IsNotNULL() string {
 // IsNotNull creates a SQL statement to check if the column is not NULL.
 // IsNotNull 创建一个 SQL 语句来判断列是否不为 NULL。
 func (columnName ColumnName[TYPE]) IsNotNull() string {
-	return string(columnName) + " IS NOT NULL"
+	return columnName.IsNotNULL()
 }
 
 // IsTRUE creates a SQL statement to check if the column's value is TRUE.
@@ -251,7 +251,7 @@ func (columnName ColumnName[TYPE]) IsTRUE() string {
 // IsTrue creates a SQL statement to check if the column's value is TRUE.
 // IsTrue 创建一个 SQL 语句来判断列的值是否为 TRUE。
 func (columnName ColumnName[TYPE]) IsTrue() string {
-	return string(columnName) + " IS TRUE"
+	return columnName.IsTRUE()
 }
 
 // IsFALSE creates a SQL statement to check if the column's value is FALSE.
@@ -263,7 +263,7 @@ func (columnName ColumnName[TYPE]) IsFALSE() string {
 // IsFalse creates a SQL statement to check if the column's value is FALSE.
 // IsFalse 创建一个 SQL 语句来判断列的值是否为 FALSE。
 func (columnName ColumnName[TYPE]) IsFalse() string {
-	return string(columnName) + " IS FALSE"
+	return columnName.IsFALSE()
 }
 
 // BetweenAND creates a SQL statement to check if the column's value is between two given values.
@@ -275,7 +275,7 @@ func (columnName ColumnName[TYPE]) BetweenAND(arg1, arg2 TYPE) (string, TYPE, TY
 // BetweenAnd creates a SQL statement to check if the column's value is between two given values.
 // BetweenAnd 创建一个 SQL 语句来判断列的值是否介于两个给定的值之间。
 func (columnName ColumnName[TYPE]) BetweenAnd(arg1, arg2 TYPE) (string, TYPE, TYPE) {
-	return string(columnName) + " BETWEEN ? AND ?", arg1, arg2
+	return columnName.BetweenAND(arg1, arg2)
 }
 
 // Between creates a SQL statement to check if the column's value is between two given values.
@@ -286,7 +286,7 @@ func (columnName ColumnName[TYPE]) BetweenAnd(arg1, arg2 TYPE) (string, TYPE, TY
 // 自动提供范围查询最直观的函数名，提升开发体验
 // 开发者查找 BETWEEN SQL 操作时通常搜索 "Between"
 func (columnName ColumnName[TYPE]) Between(arg1, arg2 TYPE) (string, TYPE, TYPE) {
-	return string(columnName) + " BETWEEN ? AND ?", arg1, arg2
+	return columnName.BetweenAND(arg1, arg2)
 }
 
 // NotBetween creates a SQL statement to check if the column's value is NOT between two given values.
@@ -321,7 +321,7 @@ func (columnName ColumnName[TYPE]) Name() string {
 // RawName returns the raw column name.
 // RawName 返回原始的列名。
 func (columnName ColumnName[TYPE]) RawName() string {
-	return string(columnName)
+	return columnName.Name()
 }
 
 // AsAlias returns the column name with applied alias.
@@ -330,8 +330,20 @@ func (columnName ColumnName[TYPE]) AsAlias(alias string) string {
 	return utils.ApplyAliasToColumn(columnName.Name(), alias)
 }
 
+// As works the same as AsAlias, it reads like the SQL itself: name AS alias.
+// As 与 AsAlias 相同，读起来就跟 SQL 一样：name AS alias。
+func (columnName ColumnName[TYPE]) As(alias string) string {
+	return columnName.AsAlias(alias)
+}
+
 // AsName generates a SQL alias when using the specified ColumnName as the alias.
 // AsName 使用指定的 ColumnName 作为别名生成列的 SQL 别名。
 func (columnName ColumnName[TYPE]) AsName(alias ColumnName[TYPE]) string {
 	return utils.ApplyAliasToColumn(columnName.Name(), string(alias))
+}
+
+// NameAs works the same as AsName, it reads in the SQL sequence: the name, then AS the alias.
+// NameAs 与 AsName 相同，按 SQL 的顺序读：先是列名，再 AS 别名。
+func (columnName ColumnName[TYPE]) NameAs(alias ColumnName[TYPE]) string {
+	return columnName.AsName(alias)
 }

@@ -22,7 +22,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func TestExample000(t *testing.T) {
+func TestWhere(t *testing.T) {
 	type Example struct {
 		Name string `gorm:"primary_key;type:varchar(100);"`
 		Type string `gorm:"column:type;"`
@@ -98,7 +98,7 @@ func TestExample000(t *testing.T) {
 	})
 }
 
-func TestExample001(t *testing.T) {
+func TestMerge(t *testing.T) {
 	type Example struct {
 		Name string `gorm:"primary_key;type:varchar(100);"`
 		Type string `gorm:"column:type;"`
@@ -123,9 +123,9 @@ func TestExample001(t *testing.T) {
 		var results []resType
 		require.NoError(t, db.Model(&Example{}).
 			Group(columnName.Name()).
-			Select(gormcnmstub.MergeStmts(
+			Select(gormcnmstub.Merge(
 				columnName.AsAlias("who"),
-				gormcnmstub.CountStmt("cnt"),
+				gormcnmstub.CountAs("cnt"),
 			)).
 			Find(&results).Error)
 		require.Equal(t, 2, len(results))
@@ -140,9 +140,9 @@ func TestExample001(t *testing.T) {
 		var results []resType
 		require.NoError(t, db.Model(&Example{}).
 			Group(columnName.Name()).
-			Select(gormcnmstub.MergeStmts(
+			Select(gormcnmstub.Merge(
 				columnName.AsAlias("who"),
-				columnName.Count("cnt"),
+				columnName.CountAs("cnt"),
 			)).
 			Find(&results).Error)
 		require.Equal(t, 2, len(results))
@@ -157,9 +157,9 @@ func TestExample001(t *testing.T) {
 		var results []resType
 		require.NoError(t, db.Model(&Example{}).
 			Group(columnName.Name()).
-			Select(gormcnmstub.MergeStmts(
+			Select(gormcnmstub.Merge(
 				columnName.AsAlias("who"),
-				columnName.CountDistinct("cnt"),
+				columnName.CountDistinctAs("cnt"),
 			)).
 			Find(&results).Error)
 		require.Equal(t, 2, len(results))
@@ -171,7 +171,7 @@ func TestExample001(t *testing.T) {
 	})
 }
 
-func TestExample002(t *testing.T) {
+func TestCount(t *testing.T) {
 	type Example struct {
 		Name string `gorm:"primary_key;type:varchar(100);"`
 		Type string `gorm:"column:type;"`
@@ -188,12 +188,12 @@ func TestExample002(t *testing.T) {
 		}
 
 		var res resType
-		require.NoError(t, db.Model(&Example{}).Select(gormcnmstub.CountStmt("cnt")).Find(&res).Error)
+		require.NoError(t, db.Model(&Example{}).Select(gormcnmstub.CountAs("cnt")).Find(&res).Error)
 		require.Equal(t, int64(2), res.Cnt)
 	})
 }
 
-func TestExample003(t *testing.T) {
+func TestCountCaseWhen(t *testing.T) {
 	type Example struct {
 		Name string `gorm:"primary_key;type:varchar(100);"`
 		Type string `gorm:"column:type;"`
@@ -218,7 +218,7 @@ func TestExample003(t *testing.T) {
 
 	t.Run("case-1", func(t *testing.T) {
 		var res resType
-		stmt := gormcnmstub.CountCaseWhenStmt(columnName.Name()+"="+"'aaa'", "cnt")
+		stmt := gormcnmstub.CountCaseWhenAs(columnName.Name()+"="+"'aaa'", "cnt")
 		t.Log(stmt)
 		require.NoError(t, db.Model(&Example{}).Select(stmt).Find(&res).Error)
 		require.Equal(t, int64(1), res.Cnt)
@@ -226,7 +226,7 @@ func TestExample003(t *testing.T) {
 
 	t.Run("case-2", func(t *testing.T) {
 		var res resType
-		stmt := gormcnmstub.CountCaseWhenStmt(columnName.Name()+"="+"'aaa'"+" AND "+columnType.Name()+"="+"'xxx'", "cnt")
+		stmt := gormcnmstub.CountCaseWhenAs(columnName.Name()+"="+"'aaa'"+" AND "+columnType.Name()+"="+"'xxx'", "cnt")
 		t.Log(stmt)
 		require.NoError(t, db.Model(&Example{}).Select(stmt).Find(&res).Error)
 		require.Equal(t, int64(1), res.Cnt)

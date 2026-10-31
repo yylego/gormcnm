@@ -15,7 +15,7 @@ import (
 	"github.com/yylego/rese"
 )
 
-func TestValuesMap_SetValue(t *testing.T) {
+func TestColumnValueMap_Kw(t *testing.T) {
 	type Example struct {
 		Name string `gorm:"primary_key;type:varchar(100);"`
 		Type string `gorm:"column:type;"`
@@ -68,4 +68,13 @@ func TestValuesMap_SetValue(t *testing.T) {
 		require.NoError(t, result.Error)
 		require.Equal(t, int64(1), result.RowsAffected)
 	})
+}
+
+func TestColumnValueMap_AsMap(t *testing.T) {
+	mp := Kw("rank", 200).Kw("type", "www")
+
+	require.Equal(t, map[string]any{"rank": 200, "type": "www"}, mp.AsMap())
+	require.Equal(t, mp.AsMap(), mp.ToMap())
+	require.Equal(t, mp.AsMap(), mp.Map())
+	require.Equal(t, mp.AsMap(), mp.Kws())
 }

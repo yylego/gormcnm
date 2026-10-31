@@ -122,12 +122,40 @@ func TestColumn_Extract(t *testing.T) {
 			Storage string
 		}
 		require.NoError(t, db.Table("products").
-			Select(string(columnName)+", "+string(columnMeta)+" ->> '$.specs.storage' as storage").
-			Where(string(columnName)+" = ?", "iPhone").
+			Select(columnName.Name()+", "+gormcnmjson.Raw(columnMeta).Extract("specs.storage").As("storage")).
+			Where(columnName.Eq("iPhone")).
 			First(&result).Error)
 
 		require.Equal(t, "iPhone", result.Name)
-		require.Equal(t, "128GB", result.Storage)
+		require.JSONEq(t, `"128GB"`, result.Storage) // Extract keeps the JSON encoding // Extract 保留 JSON 编码
+	})
+}
+
+func TestColumn_As(t *testing.T) {
+	tests.NewDBRun(t, func(db *gorm.DB) {
+		must.Done(db.AutoMigrate(&Product{}))
+
+		products := []Product{
+			{Code: "P001", Name: "iPhone", Meta: datatypes.JSON([]byte(`{"specs":{"chip":"A17"}}`))},
+			{Code: "P002", Name: "Mate60", Meta: datatypes.JSON([]byte(`{"specs":{"chip":"Kirin"}}`))},
+		}
+		must.Done(db.Create(&products).Error)
+
+		chip := gormcnmjson.Raw(columnMeta).Extract("specs.chip")
+		require.Equal(t, chip.AsAlias("chip"), chip.As("chip"))
+
+		var result struct {
+			Name string
+			Chip string
+		}
+		require.NoError(t, db.Table("products").
+			Select(columnName.Name()+", "+chip.As("chip")).
+			Where(columnName.Eq("Mate60")).
+			First(&result).Error)
+
+		require.Equal(t, "Mate60", result.Name)
+		require.JSONEq(t, `"Kirin"`, result.Chip) // Extract keeps the JSON encoding // Extract 保留 JSON 编码
+
 	})
 }
 
@@ -136,21 +164,25 @@ func TestColumn_Type(t *testing.T) {
 		must.Done(db.AutoMigrate(&Product{}))
 
 		products := []Product{
-			{Code: "P001", Name: "iPhone", Meta: datatypes.JSON([]byte(`{"key":"value"}`))},
-			{Code: "P002", Name: "Mate60", Meta: datatypes.JSON([]byte(`{"key":"value"}`))},
-			{Code: "P003", Name: "Mi14", Meta: datatypes.JSON([]byte(`{"key":"value"}`))},
+			{Code: "P001", Name: "iPhone", Meta: datatypes.JSON([]byte(`{"brand":"value"}`))},
+			{Code: "P002", Name: "Mate60", Meta: datatypes.JSON([]byte(`{"brand":"value"}`))},
+			{Code: "P003", Name: "Mi14", Meta: datatypes.JSON([]byte(`{"brand":"value"}`))},
 		}
 		must.Done(db.Create(&products).Error)
 
+		meta := gormcnmjson.Raw(columnMeta)
+
 		var result struct {
-			JSONType string
+			RootType string
+			PathType string
 		}
 		require.NoError(t, db.Table("products").
-			Select("JSON_TYPE("+string(columnMeta)+") as json_type").
+			Select(meta.Type("").As("root_type")+", "+meta.Type("brand").As("path_type")).
 			Limit(1).
 			Scan(&result).Error)
 
-		require.Equal(t, "object", result.JSONType)
+		require.Equal(t, "object", result.RootType)
+		require.Equal(t, "text", result.PathType)
 	})
 }
 
@@ -169,11 +201,31 @@ func TestColumn_Valid(t *testing.T) {
 			IsValid int
 		}
 		require.NoError(t, db.Table("products").
-			Select("JSON_VALID("+string(columnMeta)+") as is_valid").
+			Select(gormcnmjson.Raw(columnMeta).Valid().As("is_valid")).
 			Limit(1).
 			Scan(&result).Error)
 
 		require.Equal(t, 1, result.IsValid)
+	})
+}
+
+func TestColumn_Remove(t *testing.T) {
+	tests.NewDBRun(t, func(db *gorm.DB) {
+		must.Done(db.AutoMigrate(&Product{}))
+
+		products := []Product{
+			{Code: "P001", Name: "iPhone", Meta: datatypes.JSON([]byte(`{"brand":"Apple","price":999}`))},
+		}
+		must.Done(db.Create(&products).Error)
+
+		var result struct {
+			Rest string
+		}
+		require.NoError(t, db.Table("products").
+			Select(gormcnmjson.Raw(columnMeta).Remove("price").As("rest")).
+			Take(&result).Error)
+
+		require.JSONEq(t, `{"brand":"Apple"}`, result.Rest)
 	})
 }
 
@@ -200,7 +252,7 @@ func TestColumn_Update(t *testing.T) {
 		var updated Product
 		require.NoError(t, db.Where(columnCode.Eq("P001")).First(&updated).Error)
 
-		var meta map[string]interface{}
+		var meta map[string]any
 		require.NoError(t, json.Unmarshal(updated.Meta, &meta))
 		require.Equal(t, float64(1099), meta["price"])
 		require.Equal(t, `O'Brien "Apple"`, meta["brand"])

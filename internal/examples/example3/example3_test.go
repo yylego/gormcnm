@@ -19,28 +19,28 @@ import (
 	"gorm.io/gorm"
 )
 
-type UserOrder struct {
-	UserID      uint
-	UserName    string
-	OrderID     uint
-	OrderAmount float64
+type StudentScore struct {
+	StudentID   uint
+	StudentName string
+	ScoreID     uint
+	ScorePoints float64
 }
 
 func TestExample(t *testing.T) {
 	tests.NewDBRun(t, func(db *gorm.DB) {
-		done.Done(db.AutoMigrate(&User{}, &Order{}))
+		done.Done(db.AutoMigrate(&Student{}, &Score{}))
 
-		users := []User{
+		students := []Student{
 			{ID: 1, Name: "Alice"},
 			{ID: 2, Name: "Bob"},
 		}
-		orders := []Order{
-			{ID: 1, UserID: 1, Amount: 100},
-			{ID: 2, UserID: 1, Amount: 200},
-			{ID: 3, UserID: 2, Amount: 300},
+		scores := []Score{
+			{ID: 1, StudentID: 1, Points: 85},
+			{ID: 2, StudentID: 1, Points: 92},
+			{ID: 3, StudentID: 2, Points: 78},
 		}
-		done.Done(db.Create(&users).Error)
-		done.Done(db.Create(&orders).Error)
+		done.Done(db.Create(&students).Error)
+		done.Done(db.Create(&scores).Error)
 
 		expectedText := neatjsons.S(selectFunc(t, db))
 		//使用第一种方案，确保两者结果相同
@@ -53,81 +53,81 @@ func TestExample(t *testing.T) {
 }
 
 // 这是比较常规的逻辑
-func selectFunc(t *testing.T, db *gorm.DB) []*UserOrder {
-	var results []*UserOrder
-	require.NoError(t, db.Table("users").
-		Select("users.id as user_id, users.name as user_name, orders.id as order_id, orders.amount as order_amount").
-		Joins("left join orders on orders.user_id = users.id").
-		Order("users.id asc, orders.id asc").
+func selectFunc(t *testing.T, db *gorm.DB) []*StudentScore {
+	var results []*StudentScore
+	require.NoError(t, db.Table("students").
+		Select("students.id as student_id, students.name as student_name, scores.id as score_id, scores.points as score_points").
+		Joins("left join scores on scores.student_id = students.id").
+		Order("students.id asc, scores.id asc").
 		Scan(&results).Error)
 	t.Log(neatjsons.S(results))
 	return results
 }
 
 // 这是使用名称的逻辑
-func selectFunc1(t *testing.T, db *gorm.DB) []*UserOrder {
-	user := &User{}
-	userColumns := user.Columns()
-	order := &Order{}
-	orderColumns := order.Columns()
+func selectFunc1(t *testing.T, db *gorm.DB) []*StudentScore {
+	student := &Student{}
+	studentColumns := student.Columns()
+	score := &Score{}
+	scoreColumns := score.Columns()
 
-	var results []*UserOrder
-	require.NoError(t, db.Table(user.TableName()).
-		Select(gormcnmstub.MergeStmts(
-			userColumns.ID.TB(user).AsAlias("user_id"),
-			userColumns.Name.TB(user).AsAlias("user_name"),
-			orderColumns.ID.TB(order).AsAlias("order_id"),
-			orderColumns.Amount.TB(order).AsAlias("order_amount"),
+	var results []*StudentScore
+	require.NoError(t, db.Table(student.TableName()).
+		Select(gormcnmstub.Merge(
+			studentColumns.ID.TB(student).AsAlias("student_id"),
+			studentColumns.Name.TB(student).AsAlias("student_name"),
+			scoreColumns.ID.TB(score).AsAlias("score_id"),
+			scoreColumns.Points.TB(score).AsAlias("score_points"),
 		)).
-		Joins(userColumns.LEFTJOIN(order.TableName()).On(orderColumns.UserID.TB(order).Eq(userColumns.ID.TB(user)))).
-		Order(userColumns.ID.TB(user).Ob("asc").Ob(orderColumns.ID.TB(order).Ob("asc")).Ox()).
+		Joins(studentColumns.LEFTJOIN(score.TableName()).On(scoreColumns.StudentID.TB(score).Eq(studentColumns.ID.TB(student)))).
+		Order(studentColumns.ID.TB(student).Ob("asc").Ob(scoreColumns.ID.TB(score).Ob("asc")).Ox()).
 		Scan(&results).Error)
 	t.Log(neatjsons.S(results))
 	return results
 }
 
 // 这是使用名称的逻辑
-func selectFunc2(t *testing.T, db *gorm.DB) []*UserOrder {
-	user := &User{}
-	userColumns := user.Columns()
-	order := &Order{}
-	orderColumns := order.Columns()
+func selectFunc2(t *testing.T, db *gorm.DB) []*StudentScore {
+	student := &Student{}
+	studentColumns := student.Columns()
+	score := &Score{}
+	scoreColumns := score.Columns()
 
 	//这是使用名称的逻辑
-	var results []*UserOrder
-	require.NoError(t, db.Table(user.TableName()).
-		Select(gormcnmstub.MergeStmts(
-			userColumns.ID.WithTable(user).AsName(gormcnm.New[uint]("user_id")),
-			userColumns.Name.WithTable(user).AsName("user_name"),
-			orderColumns.ID.WithTable(order).AsName(gormcnm.New[uint]("order_id")),
-			orderColumns.Amount.WithTable(order).AsName("order_amount"),
+	var results []*StudentScore
+	require.NoError(t, db.Table(student.TableName()).
+		Select(gormcnmstub.Merge(
+			studentColumns.ID.WithTable(student).AsName(gormcnm.New[uint]("student_id")),
+			studentColumns.Name.WithTable(student).AsName("student_name"),
+			scoreColumns.ID.WithTable(score).AsName(gormcnm.New[uint]("score_id")),
+			scoreColumns.Points.WithTable(score).AsName("score_points"),
 		)).
-		Joins(userColumns.LEFTJOIN(order.TableName()).On(orderColumns.UserID.WithTable(order).Eq(userColumns.ID.WithTable(user)))).
-		Order(userColumns.ID.WithTable(user).Ob("asc").Ob(orderColumns.ID.WithTable(order).Ob("asc")).Ox()).
+		Joins(studentColumns.LEFTJOIN(score.TableName()).On(scoreColumns.StudentID.WithTable(score).Eq(studentColumns.ID.WithTable(student)))).
+		Order(studentColumns.ID.WithTable(student).Ob("asc").Ob(scoreColumns.ID.WithTable(score).Ob("asc")).Ox()).
 		Scan(&results).Error)
 	t.Log(neatjsons.S(results))
 	return results
 }
 
-func selectFunc3(t *testing.T, db *gorm.DB) []*UserOrder {
-	user := &User{}
-	userColumns := user.Columns()
-	order := &Order{}
-	orderColumns := order.Columns()
+func selectFunc3(t *testing.T, db *gorm.DB) []*StudentScore {
+	student := &Student{}
+	studentColumns := student.Columns()
+	score := &Score{}
+	scoreColumns := score.Columns()
 
-	userOrder := &UserOrder{}
+	studentScore := &StudentScore{}
 
 	//这是使用名称的逻辑
-	var results []*UserOrder
-	require.NoError(t, db.Table(user.TableName()).
-		Select(gormcnmstub.MergeStmts(
-			userColumns.ID.TC(user).AsName(gormcnm.Cnm(userOrder.UserID, "user_id")),
-			userColumns.Name.TC(user).AsName(gormcnm.Cnm(userOrder.UserName, "user_name")),
-			orderColumns.ID.TC(order).AsName(gormcnm.Cnm(userOrder.OrderID, "order_id")),
-			orderColumns.Amount.TC(order).AsName(gormcnm.Cnm(userOrder.OrderAmount, "order_amount")),
+	var results []*StudentScore
+	require.NoError(t, db.Table(student.TableName()).
+		Select(gormcnmstub.Merge(
+			studentColumns.ID.TC(student).AsName(gormcnm.Cnm(studentScore.StudentID, "student_id")),
+			studentColumns.Name.TC(student).AsName(gormcnm.Cnm(studentScore.StudentName, "student_name")),
+			scoreColumns.ID.TC(score).AsName(gormcnm.Cnm(studentScore.ScoreID, "score_id")),
+			scoreColumns.Points.TC(score).AsName(gormcnm.Cnm(studentScore.ScorePoints, "score_points")),
 		)).
-		Joins(userColumns.LEFTJOIN(order.TableName()).On(orderColumns.UserID.TC(order).Eq(userColumns.ID.TC(user)))).
-		Order(userColumns.ID.TC(user).Ob("asc").Ob(orderColumns.ID.TC(order).Ob("asc")).Ox()).
+		Joins(studentColumns.LEFTJOIN(score.TableName()).On(scoreColumns.StudentID.TC(score).Eq(studentColumns.ID.TC(student)))).
+		Order(studentColumns.ID.TC(student).Ob("asc").Ob(scoreColumns.ID.TC(score).Ob("asc")).Ox()).
 		Scan(&results).Error)
 	t.Log(neatjsons.S(results))
 	return results

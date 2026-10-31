@@ -45,7 +45,7 @@ func NewPlainDecoration() ColumnNameDecoration {
 
 // DecorateColumnName returns the column name without any modification
 // DecorateColumnName 返回未经任何修改的列名
-func (D *PlainDecoration) DecorateColumnName(name string) string {
+func (pde *PlainDecoration) DecorateColumnName(name string) string {
 	return name
 }
 
@@ -63,9 +63,9 @@ func NewTableDecoration(tableName string) ColumnNameDecoration {
 
 // DecorateColumnName adds table prefix to the column name when table name is not a blank string
 // DecorateColumnName 如果表名不为空，则为列名添加表前缀
-func (D *TableDecoration) DecorateColumnName(name string) string {
-	if D.tableName != "" {
-		return D.tableName + "." + name
+func (tde *TableDecoration) DecorateColumnName(name string) string {
+	if tde.tableName != "" {
+		return tde.tableName + "." + name
 	}
 	return name
 }
@@ -84,6 +84,6 @@ func NewCustomDecoration(decorateFunc func(name string) string) ColumnNameDecora
 
 // DecorateColumnName applies the custom decoration function to the column name
 // DecorateColumnName 将自定义装饰函数应用到列名上
-func (D *CustomDecoration) DecorateColumnName(name string) string {
-	return must.Nice(D.decorateFunc(name))
+func (cde *CustomDecoration) DecorateColumnName(name string) string {
+	return must.Nice(cde.decorateFunc(name))
 }

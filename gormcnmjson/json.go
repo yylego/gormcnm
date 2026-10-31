@@ -159,3 +159,10 @@ func (co Column) Remove(path string) Column {
 func (co Column) AsAlias(alias string) string {
 	return co.name + " as " + alias
 }
+
+// As works the same as AsAlias, it reads like the SQL itself: expression AS alias
+//
+// As 与 AsAlias 相同，读起来就跟 SQL 一样：表达式 AS 别名
+func (co Column) As(alias string) string {
+	return co.AsAlias(alias)
+}

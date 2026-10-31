@@ -103,23 +103,19 @@ func (columnName ColumnName[TYPE]) Qc(op string) QsConjunction {
 // ColumnCondition creates a condition when using the provided op (e.g., '=', '>', etc.) with this column.
 // ColumnCondition: 使用提供的运算符（例如 '=', '>', 等）为列创建条件。
 func (columnName ColumnName[TYPE]) ColumnCondition(op string) QsConjunction {
-	return QsConjunction(string(columnName) + " " + op)
+	return columnName.Qc(op)
 }
 
 // Qx creates a condition with an op and a value when using this column, designed to build complex queries.
 // Qx: 创建带有运算符和值的条件，用于构建复杂的查询。
 func (columnName ColumnName[TYPE]) Qx(op string, x TYPE) *QxConjunction {
-	stmt := string(columnName.Qc(op))
-	args := []interface{}{x}
-	return NewQxConjunction(stmt, args...)
+	return NewQxConjunction(columnName.Qc(op).Qs(), x)
 }
 
 // ColumnConditionWithValue creates a condition with an op and a value when using this column, designed to build complex queries.
 // ColumnConditionWithValue: 创建带有运算符和值的列条件，用于构建复杂的查询。
 func (columnName ColumnName[TYPE]) ColumnConditionWithValue(op string, x TYPE) *QxConjunction {
-	stmt := string(columnName.ColumnCondition(op))
-	args := []interface{}{x}
-	return NewQxConjunction(stmt, args...)
+	return columnName.Qx(op, x)
 }
 
 // Kw creates a map with a single column-value mapping.
@@ -131,7 +127,7 @@ func (columnName ColumnName[TYPE]) Kw(x TYPE) ColumnValueMap {
 // CreateColumnValueMap creates a map with a single column-value mapping.
 // CreateColumnValueMap: 创建一个包含单个键值对的 map。
 func (columnName ColumnName[TYPE]) CreateColumnValueMap(x TYPE) ColumnValueMap {
-	return ColumnValueMap{string(columnName): x}
+	return columnName.Kw(x)
 }
 
 // Kv returns a column-value mapping, works with GORM's Update function.
@@ -143,7 +139,7 @@ func (columnName ColumnName[TYPE]) Kv(x TYPE) (string, TYPE) {
 // ColumnKeyAndValue returns a column-value mapping, works with GORM's Update function.
 // ColumnKeyAndValue: 返回键值对，适用于 GORM 的 Update 函数。
 func (columnName ColumnName[TYPE]) ColumnKeyAndValue(x TYPE) (string, TYPE) {
-	return string(columnName), x
+	return columnName.Kv(x)
 }
 
 // KeExp extends Kv by returning a column-expression mapping, works with GORM's Update function with expressions.
@@ -153,59 +149,59 @@ func (columnName ColumnName[TYPE]) KeExp(x clause.Expr) (string, clause.Expr) {
 }
 
 // KeAdd is used in updates where a value is added to the field (e.g., incrementing a value).
-// Returns (columnName, gorm.Expr) tuple to use in UpdateColumns operations.
+// Returns (columnName, gorm.Expr) tuple to use in UpdateColumn operations.
 //
 // With Gorm:
 //
-//	db.UpdateColumns(map[string]interface{}{"price": gorm.Expr("price + ?", 10)})
+//	db.UpdateColumn("score", gorm.Expr("score + ?", 10))
 //
 // With KeAdd:
 //
-//	db.UpdateColumns(map[string]interface{}{cls.Price.KeAdd(10)})
+//	db.UpdateColumn(cls.Score.KeAdd(10))
 //
-// Both generate: "UPDATE ... SET price = price + 10"
+// Both generate: "UPDATE ... SET score = score + 10"
 //
 // KeAdd: 用于更新字段时，将一个值加到字段上（例如递增一个值）。
-// 返回 (列名, gorm.Expr) 元组，用于 UpdateColumns 操作。
+// 返回 (列名, gorm.Expr) 元组，用于 UpdateColumn 操作。
 //
 // 传统写法：
 //
-//	db.UpdateColumns(map[string]interface{}{"price": gorm.Expr("price + ?", 10)})
+//	db.UpdateColumn("score", gorm.Expr("score + ?", 10))
 //
 // 使用 KeAdd：
 //
-//	db.UpdateColumns(map[string]interface{}{cls.Price.KeAdd(10)})
+//	db.UpdateColumn(cls.Score.KeAdd(10))
 //
-// 都生成："UPDATE ... SET price = price + 10"
+// 都生成："UPDATE ... SET score = score + 10"
 func (columnName ColumnName[TYPE]) KeAdd(x TYPE) (string, clause.Expr) {
 	return columnName.KeExp(columnName.ExprAdd(x))
 }
 
 // KeSub is used in updates where a value is subtracted from the field (e.g., decrementing a value).
-// Returns (columnName, gorm.Expr) tuple to use in UpdateColumns operations.
+// Returns (columnName, gorm.Expr) tuple to use in UpdateColumn operations.
 //
 // With Gorm:
 //
-//	db.UpdateColumns(map[string]interface{}{"stock": gorm.Expr("stock - ?", 1)})
+//	db.UpdateColumn("seats", gorm.Expr("seats - ?", 1))
 //
 // With KeSub:
 //
-//	db.UpdateColumns(map[string]interface{}{cls.Stock.KeSub(1)})
+//	db.UpdateColumn(cls.Seats.KeSub(1))
 //
-// Both generate: "UPDATE ... SET stock = stock - 1"
+// Both generate: "UPDATE ... SET seats = seats - 1"
 //
 // KeSub: 用于更新字段时，将一个值从字段中减去（例如递减一个值）。
-// 返回 (列名, gorm.Expr) 元组，用于 UpdateColumns 操作。
+// 返回 (列名, gorm.Expr) 元组，用于 UpdateColumn 操作。
 //
 // 传统写法：
 //
-//	db.UpdateColumns(map[string]interface{}{"stock": gorm.Expr("stock - ?", 1)})
+//	db.UpdateColumn("seats", gorm.Expr("seats - ?", 1))
 //
 // 使用 KeSub：
 //
-//	db.UpdateColumns(map[string]interface{}{cls.Stock.KeSub(1)})
+//	db.UpdateColumn(cls.Seats.KeSub(1))
 //
-// 都生成："UPDATE ... SET stock = stock - 1"
+// 都生成："UPDATE ... SET seats = seats - 1"
 func (columnName ColumnName[TYPE]) KeSub(x TYPE) (string, clause.Expr) {
 	return columnName.KeExp(columnName.ExprSub(x))
 }
@@ -236,36 +232,72 @@ func (columnName ColumnName[TYPE]) KeReplace(oldValue, newValue TYPE) (string, c
 
 // Count creates a COUNT queries statement on the column, excluding NULL values.
 // Count: 创建一个 COUNT 查询，只统计非 NULL 值的列。
-func (columnName ColumnName[TYPE]) Count(alias string) string {
-	return utils.ApplyAliasToColumn("COUNT("+string(columnName)+")", alias)
+func (columnName ColumnName[TYPE]) Count() string {
+	return "COUNT(" + string(columnName) + ")"
+}
+
+// CountAs creates a COUNT statement with an AS alias, used when scanning into a struct field.
+// CountAs: 创建带 AS 别名的 COUNT 查询，扫描到结构体字段时使用。
+func (columnName ColumnName[TYPE]) CountAs(alias string) string {
+	return utils.ApplyAliasToColumn(columnName.Count(), alias)
 }
 
 // CountDistinct creates a COUNT DISTINCT queries statement on the given column, skipping NULL values in the count.
 // CountDistinct: 创建一个 COUNT DISTINCT 查询，用于给定列，跳过 NULL 值。
-func (columnName ColumnName[TYPE]) CountDistinct(alias string) string {
-	return utils.ApplyAliasToColumn("COUNT(DISTINCT("+string(columnName)+"))", alias)
+func (columnName ColumnName[TYPE]) CountDistinct() string {
+	return "COUNT(DISTINCT(" + string(columnName) + "))"
+}
+
+// CountDistinctAs creates a COUNT DISTINCT statement with an AS alias, used when scanning into a struct field.
+// CountDistinctAs: 创建带 AS 别名的 COUNT DISTINCT 查询，扫描到结构体字段时使用。
+func (columnName ColumnName[TYPE]) CountDistinctAs(alias string) string {
+	return utils.ApplyAliasToColumn(columnName.CountDistinct(), alias)
 }
 
 // Sum creates a SUM aggregate statement on the column.
 // Sum: 创建一个 SUM 聚合查询，计算列值的总和。
-func (columnName ColumnName[TYPE]) Sum(alias string) string {
-	return utils.ApplyAliasToColumn("SUM("+string(columnName)+")", alias)
+func (columnName ColumnName[TYPE]) Sum() string {
+	return "SUM(" + string(columnName) + ")"
+}
+
+// SumAs creates a SUM statement with an AS alias, used when scanning into a struct field.
+// SumAs: 创建带 AS 别名的 SUM 查询，扫描到结构体字段时使用。
+func (columnName ColumnName[TYPE]) SumAs(alias string) string {
+	return utils.ApplyAliasToColumn(columnName.Sum(), alias)
 }
 
 // Avg creates an AVG aggregate statement on the column.
 // Avg: 创建一个 AVG 聚合查询，计算列值的平均值。
-func (columnName ColumnName[TYPE]) Avg(alias string) string {
-	return utils.ApplyAliasToColumn("AVG("+string(columnName)+")", alias)
+func (columnName ColumnName[TYPE]) Avg() string {
+	return "AVG(" + string(columnName) + ")"
+}
+
+// AvgAs creates an AVG statement with an AS alias, used when scanning into a struct field.
+// AvgAs: 创建带 AS 别名的 AVG 查询，扫描到结构体字段时使用。
+func (columnName ColumnName[TYPE]) AvgAs(alias string) string {
+	return utils.ApplyAliasToColumn(columnName.Avg(), alias)
 }
 
 // Max creates a MAX aggregate statement on the column.
 // Max: 创建一个 MAX 聚合查询，获取列的最大值。
-func (columnName ColumnName[TYPE]) Max(alias string) string {
-	return utils.ApplyAliasToColumn("MAX("+string(columnName)+")", alias)
+func (columnName ColumnName[TYPE]) Max() string {
+	return "MAX(" + string(columnName) + ")"
+}
+
+// MaxAs creates a MAX statement with an AS alias, used when scanning into a struct field.
+// MaxAs: 创建带 AS 别名的 MAX 查询，扫描到结构体字段时使用。
+func (columnName ColumnName[TYPE]) MaxAs(alias string) string {
+	return utils.ApplyAliasToColumn(columnName.Max(), alias)
 }
 
 // Min creates a MIN aggregate statement on the column.
 // Min: 创建一个 MIN 聚合查询，获取列的最小值。
-func (columnName ColumnName[TYPE]) Min(alias string) string {
-	return utils.ApplyAliasToColumn("MIN("+string(columnName)+")", alias)
+func (columnName ColumnName[TYPE]) Min() string {
+	return "MIN(" + string(columnName) + ")"
+}
+
+// MinAs creates a MIN statement with an AS alias, used when scanning into a struct field.
+// MinAs: 创建带 AS 别名的 MIN 查询，扫描到结构体字段时使用。
+func (columnName ColumnName[TYPE]) MinAs(alias string) string {
+	return utils.ApplyAliasToColumn(columnName.Min(), alias)
 }

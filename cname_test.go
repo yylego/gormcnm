@@ -17,7 +17,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func TestColumnName_Op(t *testing.T) {
+func TestColumnName_Conditions(t *testing.T) {
 	type Example struct {
 		Name string `gorm:"primary_key;type:varchar(100);"`
 		Type string `gorm:"column:type;"`
@@ -100,7 +100,7 @@ func TestColumnName_Op(t *testing.T) {
 	})
 }
 
-func TestColumnName_Op2(t *testing.T) {
+func TestColumnName_Qs(t *testing.T) {
 	type Example struct {
 		Name string `gorm:"primary_key;type:varchar(100);"`
 		Type string `gorm:"column:type;"`
@@ -123,7 +123,7 @@ func TestColumnName_Op2(t *testing.T) {
 	})
 }
 
-func TestColumnName_Op3(t *testing.T) {
+func TestColumnName_Like(t *testing.T) {
 	type Example struct {
 		Name string `gorm:"primary_key;type:varchar(100);"`
 		Type string `gorm:"column:type;"`
@@ -151,4 +151,77 @@ func TestColumnName_Op3(t *testing.T) {
 		require.Equal(t, "aaa", one.Name)
 		t.Log(neatjsons.S(one))
 	})
+}
+
+func TestColumnName_NameAs(t *testing.T) {
+	const columnName = ColumnName[string]("name")
+	const studentName = ColumnName[string]("student_name")
+
+	require.Equal(t, "name as student_name", columnName.NameAs(studentName))
+	require.Equal(t, columnName.AsName(studentName), columnName.NameAs(studentName))
+}
+
+func TestColumnName_As(t *testing.T) {
+	const columnName = ColumnName[string]("name")
+
+	require.Equal(t, "name as who", columnName.As("who"))
+	require.Equal(t, columnName.AsAlias("who"), columnName.As("who"))
+}
+
+func TestColumnName_Lte(t *testing.T) {
+	const columnRank = ColumnName[int]("rank")
+
+	stmt, value := columnRank.Lte(100)
+	require.Equal(t, "rank<=?", stmt)
+	require.Equal(t, 100, value)
+}
+
+func TestColumnName_NotEq(t *testing.T) {
+	const columnName = ColumnName[string]("name")
+
+	stmt, value := columnName.NotEq("abc")
+	require.Equal(t, "name!=?", stmt)
+	require.Equal(t, "abc", value)
+}
+
+func TestColumnName_IsNull(t *testing.T) {
+	const columnName = ColumnName[string]("name")
+
+	require.Equal(t, "name IS NULL", columnName.IsNull())
+	require.Equal(t, columnName.IsNULL(), columnName.IsNull())
+	require.Equal(t, "name IS NOT NULL", columnName.IsNotNull())
+	require.Equal(t, columnName.IsNotNULL(), columnName.IsNotNull())
+}
+
+func TestColumnName_IsTrue(t *testing.T) {
+	const columnDone = ColumnName[bool]("done")
+
+	require.Equal(t, "done IS TRUE", columnDone.IsTRUE())
+	require.Equal(t, columnDone.IsTRUE(), columnDone.IsTrue())
+	require.Equal(t, "done IS FALSE", columnDone.IsFALSE())
+	require.Equal(t, columnDone.IsFALSE(), columnDone.IsFalse())
+}
+
+func TestColumnName_BetweenAnd(t *testing.T) {
+	const columnRank = ColumnName[int]("rank")
+
+	stmt, arg1, arg2 := columnRank.BetweenAnd(1, 9)
+	require.Equal(t, "rank BETWEEN ? AND ?", stmt)
+	require.Equal(t, 1, arg1)
+	require.Equal(t, 9, arg2)
+}
+
+func TestColumnName_OnNe(t *testing.T) {
+	const columnID = ColumnName[int]("students.id")
+	const columnStudentID = ColumnName[int]("scores.student_id")
+
+	require.Equal(t, "students.id=scores.student_id", columnID.OnEq(columnStudentID))
+	require.Equal(t, "students.id!=scores.student_id", columnID.OnNe(columnStudentID))
+}
+
+func TestColumnName_RawName(t *testing.T) {
+	const columnName = ColumnName[string]("name")
+
+	require.Equal(t, "name", columnName.RawName())
+	require.Equal(t, columnName.Name(), columnName.RawName())
 }

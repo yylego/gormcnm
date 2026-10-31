@@ -90,3 +90,12 @@ func TestCmn_WithCustomDecoration(t *testing.T) {
 	require.Equal(t, "examples.name=?", qs)
 	require.Equal(t, "abc", value)
 }
+
+func TestColumnNameDecoration_DecorateColumnName(t *testing.T) {
+	require.Equal(t, "name", NewPlainDecoration().DecorateColumnName("name"))
+	require.Equal(t, "examples.name", NewTableDecoration("examples").DecorateColumnName("name"))
+	require.Equal(t, "name", NewTableDecoration("").DecorateColumnName("name"))
+	require.Equal(t, "`name`", NewCustomDecoration(func(name string) string {
+		return "`" + name + "`"
+	}).DecorateColumnName("name"))
+}

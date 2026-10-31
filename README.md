@@ -269,10 +269,10 @@ db.Where(columnAge.Lte(65))      // <=
 
 | Method      | Description          | Example                                                      |
 | ----------- | -------------------- | ------------------------------------------------------------ |
-| `Kv(value)` | Single field update  | `db.Model(&user).Update(cls.Age.Kv(26))`                     |
+| `Kv(value)` | Single field update  | `db.Model(&student).Update(cls.Age.Kv(26))`                  |
 | `Kw(value)` | Build update map     | `cls.Age.Kw(26).Kw(cls.Email.Kv("new@example.com")).AsMap()` |
-| `KeAdd(n)`  | Expression: add      | `db.Model(&user).Update(cls.Age.KeAdd(1))`                   |
-| `KeSub(n)`  | Expression: subtract | `db.Model(&user).Update(cls.Score.KeSub(10))`                |
+| `KeAdd(n)`  | Expression: add      | `db.Model(&student).Update(cls.Age.KeAdd(1))`                |
+| `KeSub(n)`  | Expression: subtract | `db.Model(&student).Update(cls.Score.KeSub(10))`             |
 
 ### ColumnValueMap Usage
 
@@ -281,11 +281,11 @@ db.Where(columnAge.Lte(65))      // <=
 **With gormrepo.Updates** (requires `AsMap()` conversion):
 
 ```go
-repo.Updates(where, func(cls *AccountColumns) map[string]interface{} {
+repo.Updates(where, func(cls *AccountColumns) map[string]any {
     return cls.
         Kw(cls.Nickname.Kv(newNickname)).
         Kw(cls.Password.Kv(newPassword)).
-        AsMap() // Convert to map[string]interface{}
+        AsMap() // Convert to map[string]any
 })
 ```
 
@@ -314,9 +314,23 @@ db.Model(&account).Updates(
 
 | Method             | SQL                        | Example                            |
 | ------------------ | -------------------------- | ---------------------------------- |
-| `Count(alias)`     | `COUNT(column) AS alias`   | `db.Select(cls.ID.Count("total"))` |
+| `Count()`          | `COUNT(column)`            | `db.Select(cls.ID.Count())`        |
+| `CountAs(alias)`   | `COUNT(column) AS alias`   | `db.Select(cls.ID.CountAs("cnt"))` |
 | `Asc()` / `Desc()` | `ORDER BY column ASC/DESC` | `db.Order(cls.Age.Desc())`         |
 | `Ob(direction)`    | `ORDER BY`                 | `db.Order(cls.Age.Ob("asc").Ox())` |
+
+`Sum`, `Avg`, `Max`, `Min` and `CountDistinct` follow the same pattern: the plain form fits scanning one value, and the `As` form fits scanning into struct fields.
+
+### Select Aliases
+
+| Method                            | SQL               | Example                                       |
+| --------------------------------- | ----------------- | --------------------------------------------- |
+| `AsAlias(alias)` / `As(alias)`    | `column AS alias` | `db.Select(cls.Name.AsAlias("student_name"))` |
+| `AsName(alias)` / `NameAs(alias)` | `column AS alias` | `db.Select(cls.Name.NameAs(res.StudentName))` |
+
+`AsAlias` and `As` are the same, pick one of the two: `As` reads like the SQL itself. Both take the alias as a string.
+
+`AsName` and `NameAs` are the same, pick one of the two: `NameAs` reads in the SQL sequence. Both take the alias as a column of the same type. In the example, `res` is the generated columns of the result struct, so a typo and a type mismatch both get caught at compile time.
 
 ---
 
@@ -348,7 +362,7 @@ err := repo.With(ctx, db).Updates(
     func(db *gorm.DB, cls *AccountColumns) *gorm.DB {
         return db.Where(cls.ID.Eq(1))
     },
-    func(cls *AccountColumns) map[string]interface{} {
+    func(cls *AccountColumns) map[string]any {
         return cls.Kw(cls.Age.Kv(26)).Kw(cls.Nickname.Kv("NewNick")).AsMap()
     },
 )

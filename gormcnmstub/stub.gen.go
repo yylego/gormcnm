@@ -10,29 +10,29 @@ package gormcnmstub
 
 import (
 	"github.com/yylego/gormcnm"
-	"github.com/yylego/gormcnm/internal/utils"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 func OK() bool {
 	return stub.OK()
 }
-func CreateCondition(stmt string, args ...interface{}) *gormcnm.QxConjunction {
+func CreateCondition(stmt string, args ...any) *gormcnm.QxConjunction {
 	return stub.CreateCondition(stmt, args...)
 }
-func NewQx(stmt string, args ...interface{}) *gormcnm.QxConjunction {
+func NewQx(stmt string, args ...any) *gormcnm.QxConjunction {
 	return stub.NewQx(stmt, args...)
 }
-func Qx(stmt string, args ...interface{}) *gormcnm.QxConjunction {
+func Qx(stmt string, args ...any) *gormcnm.QxConjunction {
 	return stub.Qx(stmt, args...)
 }
-func CreateSelect(stmt string, args ...interface{}) *gormcnm.SelectStatement {
+func CreateSelect(stmt string, args ...any) *gormcnm.SelectStatement {
 	return stub.CreateSelect(stmt, args...)
 }
-func NewSx(stmt string, args ...interface{}) *gormcnm.SelectStatement {
+func NewSx(stmt string, args ...any) *gormcnm.SelectStatement {
 	return stub.NewSx(stmt, args...)
 }
-func Sx(stmt string, args ...interface{}) *gormcnm.SelectStatement {
+func Sx(stmt string, args ...any) *gormcnm.SelectStatement {
 	return stub.Sx(stmt, args...)
 }
 func NewColumnValueMap() gormcnm.ColumnValueMap {
@@ -41,10 +41,10 @@ func NewColumnValueMap() gormcnm.ColumnValueMap {
 func NewKw() gormcnm.ColumnValueMap {
 	return stub.NewKw()
 }
-func CreateColumnValueMap(columnName string, value interface{}) gormcnm.ColumnValueMap {
+func CreateColumnValueMap(columnName string, value any) gormcnm.ColumnValueMap {
 	return stub.CreateColumnValueMap(columnName, value)
 }
-func Kw(columnName string, value interface{}) gormcnm.ColumnValueMap {
+func Kw(columnName string, value any) gormcnm.ColumnValueMap {
 	return stub.Kw(columnName, value)
 }
 func Where(db *gorm.DB, qxs ...*gormcnm.QxConjunction) *gorm.DB {
@@ -56,41 +56,53 @@ func OrderByColumns(db *gorm.DB, obs ...gormcnm.Ordering) *gorm.DB {
 func UpdateColumns(db *gorm.DB, kws ...gormcnm.ColumnValueMap) *gorm.DB {
 	return stub.UpdateColumns(db, kws...)
 }
-func CombineColumnNames(a ...utils.ColumnNameInterface) string {
+func CombineColumnNames(a ...gormcnm.ColumnNameInterface) string {
 	return stub.CombineColumnNames(a...)
 }
-func MergeNames(a ...utils.ColumnNameInterface) string {
+func MergeNames(a ...gormcnm.ColumnNameInterface) string {
 	return stub.MergeNames(a...)
 }
-func CombineNamesSlices(a ...[]string) string {
-	return stub.CombineNamesSlices(a...)
+func ColumnNames(columns ...gormcnm.ColumnNameInterface) []string {
+	return stub.ColumnNames(columns...)
 }
-func MergeSlices(a ...[]string) string {
-	return stub.MergeSlices(a...)
+func ClauseColumns(columns ...gormcnm.ColumnNameInterface) []clause.Column {
+	return stub.ClauseColumns(columns...)
 }
-func CombineStatements(a ...string) string {
-	return stub.CombineStatements(a...)
+func CombineNameGroups(groups ...[]string) string {
+	return stub.CombineNameGroups(groups...)
 }
-func MergeStmts(a ...string) string {
-	return stub.MergeStmts(a...)
+func MergeNameGroups(groups ...[]string) string {
+	return stub.MergeNameGroups(groups...)
 }
-func CountStmt(alias string) string {
-	return stub.CountStmt(alias)
+func CombineExpressions(a ...string) string {
+	return stub.CombineExpressions(a...)
 }
-func CountCaseWhenStmt(condition string, alias string) string {
-	return stub.CountCaseWhenStmt(condition, alias)
+func Merge(a ...string) string {
+	return stub.Merge(a...)
+}
+func Count() string {
+	return stub.Count()
+}
+func CountAs(alias string) string {
+	return stub.CountAs(alias)
+}
+func CountCaseWhen(condition string) string {
+	return stub.CountCaseWhen(condition)
+}
+func CountCaseWhenAs(condition string, alias string) string {
+	return stub.CountCaseWhenAs(condition, alias)
 }
 func CountCaseWhenQxSx(qx *gormcnm.QxConjunction, alias string) *gormcnm.SelectStatement {
 	return stub.CountCaseWhenQxSx(qx, alias)
 }
-func CombineSelectStatements(cs ...gormcnm.SelectStatement) *gormcnm.SelectStatement {
+func CombineSelectStatements(cs ...*gormcnm.SelectStatement) *gormcnm.SelectStatement {
 	return stub.CombineSelectStatements(cs...)
 }
-func CombineSxs(cs ...gormcnm.SelectStatement) *gormcnm.SelectStatement {
-	return stub.CombineSxs(cs...)
+func MergeSelects(cs ...*gormcnm.SelectStatement) *gormcnm.SelectStatement {
+	return stub.MergeSelects(cs...)
 }
-func Select(db *gorm.DB, qxs ...*gormcnm.SelectStatement) *gorm.DB {
-	return stub.Select(db, qxs...)
+func Select(db *gorm.DB, sxs ...*gormcnm.SelectStatement) *gorm.DB {
+	return stub.Select(db, sxs...)
 }
 func LEFTJOIN(tableName string) *gormcnm.TableJoin {
 	return stub.LEFTJOIN(tableName)

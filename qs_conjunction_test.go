@@ -91,3 +91,16 @@ func TestQsConjunction_AND_2(t *testing.T) {
 		}
 	})
 }
+
+func TestNewQsConjunction(t *testing.T) {
+	require.Equal(t, QsConjunction("name = ?"), NewQsConjunction("name = ?"))
+	require.Equal(t, NewQsConjunction("name = ?"), NewQs("name = ?"))
+}
+
+func TestQsConjunction_Value(t *testing.T) {
+	// Passing a QsConjunction to db.Where as is, without .Qs(), ends up here and panics on purpose
+	// 把 QsConjunction 不加 .Qs() 直接传给 db.Where 会走到这里，故意 panic 提醒改调用处
+	require.PanicsWithValue(t, valueIsNotCallable, func() {
+		rese.V1(NewQs("name = ?").Value())
+	})
+}

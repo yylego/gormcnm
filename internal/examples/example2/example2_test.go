@@ -31,8 +31,8 @@ func TestExample(t *testing.T) {
 	tests.NewDBRun(t, func(db *gorm.DB) {
 		//create example data
 		done.Done(db.AutoMigrate(&Example{}))
-		done.Done(db.Save(&Example{Name: "abc", Type: utils.GetValuePointer("xyz"), Rank: utils.GetValuePointer(123)}).Error)
-		done.Done(db.Save(&Example{Name: "aaa", Type: utils.GetValuePointer("xxx"), Rank: utils.GetValuePointer(456)}).Error)
+		done.Done(db.Save(&Example{Name: "abc", Type: new("xyz"), Rank: new(123)}).Error)
+		done.Done(db.Save(&Example{Name: "aaa", Type: new("xxx"), Rank: new(456)}).Error)
 
 		{
 			var res Example
@@ -44,9 +44,9 @@ func TestExample(t *testing.T) {
 		{ //select an example data
 			var res Example
 			if err := db.Where(columnName.Eq("abc")).
-				Where(columnType.Eq(utils.GetValuePointer("xyz"))).
-				Where(columnRank.Gt(utils.GetValuePointer(100))).
-				Where(columnRank.Lt(utils.GetValuePointer(200))).
+				Where(columnType.Eq(new("xyz"))).
+				Where(columnRank.Gt(new(100))).
+				Where(columnRank.Lt(new(200))).
 				First(&res).Error; err != nil {
 				panic(errors.WithMessage(err, "wrong"))
 			}

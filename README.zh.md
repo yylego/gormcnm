@@ -269,10 +269,10 @@ db.Where(columnAge.Lte(65))      // <=
 
 | 方法        | 说明         | 示例                                                         |
 | ----------- | ------------ | ------------------------------------------------------------ |
-| `Kv(value)` | 单字段更新   | `db.Model(&user).Update(cls.Age.Kv(26))`                     |
+| `Kv(value)` | 单字段更新   | `db.Model(&student).Update(cls.Age.Kv(26))`                  |
 | `Kw(value)` | 构建更新映射 | `cls.Age.Kw(26).Kw(cls.Email.Kv("new@example.com")).AsMap()` |
-| `KeAdd(n)`  | 表达式：加   | `db.Model(&user).Update(cls.Age.KeAdd(1))`                   |
-| `KeSub(n)`  | 表达式：减   | `db.Model(&user).Update(cls.Score.KeSub(10))`                |
+| `KeAdd(n)`  | 表达式：加   | `db.Model(&student).Update(cls.Age.KeAdd(1))`                |
+| `KeSub(n)`  | 表达式：减   | `db.Model(&student).Update(cls.Score.KeSub(10))`             |
 
 ### ColumnValueMap 用法
 
@@ -281,11 +281,11 @@ db.Where(columnAge.Lte(65))      // <=
 **使用 gormrepo.Updates**（需要 `AsMap()` 转换）：
 
 ```go
-repo.Updates(where, func(cls *AccountColumns) map[string]interface{} {
+repo.Updates(where, func(cls *AccountColumns) map[string]any {
     return cls.
         Kw(cls.Nickname.Kv(newNickname)).
         Kw(cls.Password.Kv(newPassword)).
-        AsMap() // 转换为 map[string]interface{} 类型
+        AsMap() // 转换为 map[string]any 类型
 })
 ```
 
@@ -314,9 +314,23 @@ db.Model(&account).Updates(
 
 | 方法               | SQL                        | 示例                               |
 | ------------------ | -------------------------- | ---------------------------------- |
-| `Count(alias)`     | `COUNT(column) AS alias`   | `db.Select(cls.ID.Count("total"))` |
+| `Count()`          | `COUNT(column)`            | `db.Select(cls.ID.Count())`        |
+| `CountAs(alias)`   | `COUNT(column) AS alias`   | `db.Select(cls.ID.CountAs("cnt"))` |
 | `Asc()` / `Desc()` | `ORDER BY column ASC/DESC` | `db.Order(cls.Age.Desc())`         |
 | `Ob(direction)`    | `ORDER BY`                 | `db.Order(cls.Age.Ob("asc").Ox())` |
+
+`Sum`、`Avg`、`Max`、`Min`、`CountDistinct` 同样分两种：只查一个值用不带别名的，扫描到结构体字段用 `As` 结尾的。
+
+### 选列别名
+
+| 方法                              | SQL               | 示例                                          |
+| --------------------------------- | ----------------- | --------------------------------------------- |
+| `AsAlias(alias)` / `As(alias)`    | `column AS alias` | `db.Select(cls.Name.AsAlias("student_name"))` |
+| `AsName(alias)` / `NameAs(alias)` | `column AS alias` | `db.Select(cls.Name.NameAs(res.StudentName))` |
+
+`AsAlias` 和 `As` 完全一样，哪个读着顺用哪个：`As` 读起来就跟 SQL 一样。两者的别名都是字符串。
+
+`AsName` 和 `NameAs` 完全一样，哪个读着顺用哪个：`NameAs` 按 SQL 的顺序读。两者的别名都是同类型的列。示例里的 `res` 是结果结构体生成的列，写错名字或类型对不上，编译就报错。
 
 ---
 
@@ -348,7 +362,7 @@ err := repo.With(ctx, db).Updates(
     func(db *gorm.DB, cls *AccountColumns) *gorm.DB {
         return db.Where(cls.ID.Eq(1))
     },
-    func(cls *AccountColumns) map[string]interface{} {
+    func(cls *AccountColumns) map[string]any {
         return cls.Kw(cls.Age.Kv(26)).Kw(cls.Nickname.Kv("NewNick")).AsMap()
     },
 )

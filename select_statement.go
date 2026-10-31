@@ -13,18 +13,6 @@ import (
 	"gorm.io/gorm"
 )
 
-// SxType is an alias when using SelectStatement as a short type name
-// SxType 是 SelectStatement 的别名，用作简短的类型名称
-type SxType = SelectStatement
-
-// NewSx creates a new SelectStatement instance with the provided statement and arguments
-// NewSx 使用提供的语句和参数创建一个新的 SelectStatement 实例
-func NewSx(stmt string, args ...interface{}) *SxType {
-	return &SxType{
-		statementArgumentsTuple: newStatementArgumentsTuple(stmt, args),
-	}
-}
-
 // SelectStatement represents a SELECT statement with arguments used in GORM db.Select operations
 // Handles complex SELECT scenarios where conditions and arguments are needed
 // Auto combines multiple select statements with comma separation to form multi-column queries
@@ -50,25 +38,40 @@ type SelectStatement struct {
 
 // NewSelectStatement creates a new SelectStatement with the provided query string and arguments.
 // NewSelectStatement 使用提供的查询字符串和参数创建一个新的 SelectStatement 实例。
-func NewSelectStatement(stmt string, args ...interface{}) *SelectStatement {
+func NewSelectStatement(stmt string, args ...any) *SelectStatement {
 	return &SelectStatement{
 		statementArgumentsTuple: newStatementArgumentsTuple(stmt, args),
 	}
 }
 
+// SxType is an alias when using SelectStatement as a short type name
+// SxType 是 SelectStatement 的别名，用作简短的类型名称
+type SxType = SelectStatement
+
+// NewSx creates a new SelectStatement instance with the provided statement and arguments
+// NewSx 使用提供的语句和参数创建一个新的 SelectStatement 实例
+func NewSx(stmt string, args ...any) *SxType {
+	return NewSelectStatement(stmt, args...)
+}
+
 // Combine combines the current SelectStatement with other SelectStatements by merging their query strings and arguments.
 // Combine 将当前的 SelectStatement 与其他 SelectStatement 合并，通过合并它们的查询字符串和参数。
 func (sx *SelectStatement) Combine(cs ...*SelectStatement) *SelectStatement {
-	var qsVs []string
-	qsVs = append(qsVs, sx.Qs())
+	return combineSelectStatements(append([]*SelectStatement{sx}, cs...))
+}
+
+// combineSelectStatements joins the statements with commas, the column list of db.Select, and merges the arguments in the same sequence,
+// such as the condition arguments inside COUNT(CASE WHEN condition THEN 1 END)
+// combineSelectStatements 用逗号连接语句，即 db.Select 的列清单，并按同样的顺序合并参数，
+// 比如 COUNT(CASE WHEN condition THEN 1 END) 里 condition 的参数
+func combineSelectStatements(sxs []*SelectStatement) *SelectStatement {
+	qsVs := make([]string, 0, len(sxs))
 	var args []any
-	args = append(args, sx.Args()...)
-	for _, c := range cs {
-		qsVs = append(qsVs, c.Qs())
-		args = append(args, c.Args()...)
+	for _, sx := range sxs {
+		qsVs = append(qsVs, sx.Qs())
+		args = append(args, sx.Args()...)
 	}
-	var stmt = strings.Join(qsVs, ", ")      //得到的就是gorm db.Select() 的要选中的列信息，因此使用逗号分隔
-	return NewSelectStatement(stmt, args...) //得到的就是 gorm db.Select() 的选中信息和附带的参数信息，比如 COUNT(CASE WHEN condition THEN 1 END) 里 condition 的参数信息
+	return NewSelectStatement(strings.Join(qsVs, ", "), args...)
 }
 
 // Scope converts the SelectStatement to a GORM ScopeFunction used with db.Scopes().

@@ -85,7 +85,7 @@ func TestColumnName_Count(t *testing.T) {
 
 	t.Run("case-1", func(t *testing.T) {
 		var value int
-		err := db.Model(&Example{}).Select(columnName.Count("cnt")).First(&value).Error
+		err := db.Model(&Example{}).Select(columnName.Count()).First(&value).Error
 		require.NoError(t, err)
 		require.Equal(t, 2, value)
 	})
@@ -94,7 +94,7 @@ func TestColumnName_Count(t *testing.T) {
 			Cnt int64
 		}
 		var res resType
-		err := db.Model(&Example{}).Select(columnName.CountDistinct("cnt")).First(&res).Error
+		err := db.Model(&Example{}).Select(columnName.CountDistinctAs("cnt")).First(&res).Error
 		require.NoError(t, err)
 		require.Equal(t, int64(2), res.Cnt)
 	})
@@ -126,7 +126,7 @@ func TestColumnName_ExprOperations(t *testing.T) {
 
 	// Test ExprAdd and ExprMul with UpdateColumns
 	t.Run("case-1", func(t *testing.T) {
-		updateMap := map[string]interface{}{}
+		updateMap := map[string]any{}
 		key1, expr1 := columnPrice.KeAdd(10.0) // price = price + 10
 		key2, expr2 := columnAmount.KeMul(2)   // quantity = quantity * 2
 		updateMap[key1] = expr1
@@ -145,7 +145,7 @@ func TestColumnName_ExprOperations(t *testing.T) {
 
 	// Test ExprSub and ExprDiv
 	t.Run("case-2", func(t *testing.T) {
-		updateMap := map[string]interface{}{}
+		updateMap := map[string]any{}
 		key1, expr1 := columnPrice.KeSub(10.0) // price = price - 10
 		key2, expr2 := columnAmount.KeDiv(4)   // quantity = quantity / 4
 		updateMap[key1] = expr1
@@ -165,14 +165,14 @@ func TestColumnName_ExprOperations(t *testing.T) {
 
 func TestColumnName_StringExprOperations(t *testing.T) {
 	type Example struct {
-		ID    uint   `gorm:"primary_key"`
-		Title string `gorm:"column:title"`
-		Email string `gorm:"column:email"`
+		ID      uint   `gorm:"primary_key"`
+		Title   string `gorm:"column:title"`
+		Mailbox string `gorm:"column:mailbox"`
 	}
 
 	const (
-		columnTitle = ColumnName[string]("title")
-		columnEmail = ColumnName[string]("email")
+		columnTitle   = ColumnName[string]("title")
+		columnMailbox = ColumnName[string]("mailbox")
 	)
 
 	db := tests.NewMemDB(t)
@@ -180,14 +180,14 @@ func TestColumnName_StringExprOperations(t *testing.T) {
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
 	require.NoError(t, db.Create(&Example{
-		ID:    1,
-		Title: "Product",
-		Email: "user@company.com",
+		ID:      1,
+		Title:   "Product",
+		Mailbox: "alice@old-campus.edu",
 	}).Error)
 
 	// Test ExprConcat
 	t.Run("case-1", func(t *testing.T) {
-		updateMap := map[string]interface{}{}
+		updateMap := map[string]any{}
 		key1, expr1 := columnTitle.KeConcat(" [Hot]") // title = CONCAT(title, ' [Hot]')
 		updateMap[key1] = expr1
 
@@ -203,9 +203,9 @@ func TestColumnName_StringExprOperations(t *testing.T) {
 
 	// Test ExprReplace
 	t.Run("case-2", func(t *testing.T) {
-		updateMap := map[string]interface{}{}
-		key1, expr1 := columnEmail.KeReplace("@company.com", "@newcompany.com") // email = REPLACE(email, '@company.com', '@newcompany.com')
-		updateMap[key1] = expr1
+		updateMap := map[string]any{}
+		name1, expression1 := columnMailbox.KeReplace("@old-campus.edu", "@new-campus.edu") // mailbox = REPLACE(mailbox, '@old-campus.edu', '@new-campus.edu')
+		updateMap[name1] = expression1
 
 		result := db.Model(&Example{}).Where("id = ?", 1).UpdateColumns(updateMap)
 		require.NoError(t, result.Error)
@@ -213,7 +213,7 @@ func TestColumnName_StringExprOperations(t *testing.T) {
 
 		var updated Example
 		require.NoError(t, db.First(&updated, 1).Error)
-		require.Equal(t, "user@newcompany.com", updated.Email)
+		require.Equal(t, "alice@new-campus.edu", updated.Mailbox)
 		t.Log("updated result:", neatjsons.S(updated))
 	})
 }
@@ -237,12 +237,12 @@ func TestColumnName_AggregateOperations(t *testing.T) {
 
 	t.Run("Sum", func(t *testing.T) {
 		type resType struct {
-			Total float64
+			ScoreSum float64
 		}
 		var res resType
-		require.NoError(t, db.Model(&Example{}).Select(columnScore.Sum("total")).Scan(&res).Error)
-		require.Equal(t, 270.0, res.Total)
-		t.Log("sum:", res.Total)
+		require.NoError(t, db.Model(&Example{}).Select(columnScore.SumAs("score_sum")).Scan(&res).Error)
+		require.Equal(t, 270.0, res.ScoreSum)
+		t.Log("sum:", res.ScoreSum)
 	})
 
 	t.Run("Avg", func(t *testing.T) {
@@ -250,17 +250,24 @@ func TestColumnName_AggregateOperations(t *testing.T) {
 			Average float64
 		}
 		var res resType
-		require.NoError(t, db.Model(&Example{}).Select(columnScore.Avg("average")).Scan(&res).Error)
+		require.NoError(t, db.Model(&Example{}).Select(columnScore.AvgAs("average")).Scan(&res).Error)
 		require.Equal(t, 90.0, res.Average)
 		t.Log("avg:", res.Average)
 	})
 
 	t.Run("Max", func(t *testing.T) {
+		var maximum float64
+		require.NoError(t, db.Model(&Example{}).Select(columnScore.Max()).Scan(&maximum).Error)
+		require.Equal(t, 100.0, maximum)
+		t.Log("max:", maximum)
+	})
+
+	t.Run("MaxAs", func(t *testing.T) {
 		type resType struct {
 			Maximum float64
 		}
 		var res resType
-		require.NoError(t, db.Model(&Example{}).Select(columnScore.Max("maximum")).Scan(&res).Error)
+		require.NoError(t, db.Model(&Example{}).Select(columnScore.MaxAs("maximum")).Scan(&res).Error)
 		require.Equal(t, 100.0, res.Maximum)
 		t.Log("max:", res.Maximum)
 	})
@@ -270,10 +277,45 @@ func TestColumnName_AggregateOperations(t *testing.T) {
 			Minimum float64
 		}
 		var res resType
-		require.NoError(t, db.Model(&Example{}).Select(columnScore.Min("minimum")).Scan(&res).Error)
+		require.NoError(t, db.Model(&Example{}).Select(columnScore.MinAs("minimum")).Scan(&res).Error)
 		require.Equal(t, 80.0, res.Minimum)
 		t.Log("min:", res.Minimum)
 	})
+
+	t.Run("plain-forms", func(t *testing.T) {
+		// The plain forms come without an alias, fitting a scan into one value
+		// 不带别名的写法，适合只扫描一个值
+		var sum, avg, minimum float64
+		require.NoError(t, db.Model(&Example{}).Select(columnScore.Sum()).Scan(&sum).Error)
+		require.NoError(t, db.Model(&Example{}).Select(columnScore.Avg()).Scan(&avg).Error)
+		require.NoError(t, db.Model(&Example{}).Select(columnScore.Min()).Scan(&minimum).Error)
+		require.Equal(t, 270.0, sum)
+		require.Equal(t, 90.0, avg)
+		require.Equal(t, 80.0, minimum)
+	})
+}
+
+func TestColumnName_CountDistinct(t *testing.T) {
+	type Example struct {
+		ID    int    `gorm:"primarykey"`
+		Grade string `gorm:"type:varchar(100)"`
+	}
+
+	const columnGrade = ColumnName[string]("grade")
+
+	db := tests.NewMemDB(t)
+	defer rese.F0(rese.P1(db.DB()).Close)
+
+	// Three rows with two distinct grades, so COUNT and COUNT(DISTINCT) give different results
+	// 三行数据只有两个不同的年级，COUNT 和 COUNT(DISTINCT) 结果不同
+	require.NoError(t, db.AutoMigrate(&Example{}))
+	require.NoError(t, db.Create([]*Example{{ID: 1, Grade: "grade-1"}, {ID: 2, Grade: "grade-1"}, {ID: 3, Grade: "grade-2"}}).Error)
+
+	var count, distinct int64
+	require.NoError(t, db.Model(&Example{}).Select(columnGrade.Count()).Scan(&count).Error)
+	require.NoError(t, db.Model(&Example{}).Select(columnGrade.CountDistinct()).Scan(&distinct).Error)
+	require.Equal(t, int64(3), count)
+	require.Equal(t, int64(2), distinct)
 }
 
 func TestColumnName_AscDesc(t *testing.T) {
@@ -313,4 +355,44 @@ func TestColumnName_AscDesc(t *testing.T) {
 		return tx.Model(&Example{}).Order(expression.Desc()).Find(&rows)
 	})
 	require.Contains(t, stmt, "ORDER BY score % 7 DESC")
+}
+
+func TestColumnName_Expr(t *testing.T) {
+	const columnAmount = ColumnName[int]("amount")
+	const columnTitle = ColumnName[string]("title")
+
+	require.Equal(t, "amount + ?", columnAmount.ExprAdd(2).SQL)
+	require.Equal(t, "amount - ?", columnAmount.ExprSub(2).SQL)
+	require.Equal(t, "amount * ?", columnAmount.ExprMul(2).SQL)
+	require.Equal(t, "amount / ?", columnAmount.ExprDiv(2).SQL)
+	require.Equal(t, []any{2}, columnAmount.ExprDiv(2).Vars)
+	require.Equal(t, "CONCAT(title, ?)", columnTitle.ExprConcat("-new").SQL)
+	require.Equal(t, "REPLACE(title, ?, ?)", columnTitle.ExprReplace("old", "new").SQL)
+	require.Equal(t, []any{"old", "new"}, columnTitle.ExprReplace("old", "new").Vars)
+
+	name, expression := columnAmount.KeExp(columnAmount.ExprAdd(2))
+	require.Equal(t, "amount", name)
+	require.Equal(t, "amount + ?", expression.SQL)
+}
+
+func TestColumnName_ColumnCondition(t *testing.T) {
+	const columnRank = ColumnName[int]("rank")
+
+	require.Equal(t, QsConjunction("rank > ?"), columnRank.ColumnCondition("> ?"))
+	require.Equal(t, columnRank.Qc("> ?"), columnRank.ColumnCondition("> ?"))
+
+	qx := columnRank.ColumnConditionWithValue("> ?", 100)
+	require.Equal(t, "rank > ?", qx.Qs())
+	require.Equal(t, []any{100}, qx.Args())
+}
+
+func TestColumnName_CreateColumnValueMap(t *testing.T) {
+	const columnRank = ColumnName[int]("rank")
+
+	require.Equal(t, ColumnValueMap{"rank": 100}, columnRank.CreateColumnValueMap(100))
+	require.Equal(t, columnRank.Kw(100), columnRank.CreateColumnValueMap(100))
+
+	name, value := columnRank.ColumnKeyAndValue(100)
+	require.Equal(t, "rank", name)
+	require.Equal(t, 100, value)
 }

@@ -17,7 +17,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func TestColumnQx_AND(t *testing.T) {
+func TestQxConjunction_QsArgs(t *testing.T) {
 	type Example struct {
 		Name string `gorm:"primary_key;type:varchar(100);"`
 		Type string `gorm:"column:type;"`
@@ -59,13 +59,13 @@ func TestColumnQx_AND(t *testing.T) {
 		qx := columnName.Qx("=?", "abc").NOT()
 		t.Log(qx.Qs())
 		t.Log(qx.Args())
-		require.NoError(t, db.Where(qx.Qs(), qx.Args()).First(&one).Error)
+		require.NoError(t, db.Where(qx.Qs(), qx.Args()...).First(&one).Error)
 		require.NotEqual(t, "abc", one.Name)
 		t.Log(neatjsons.S(one))
 	})
 }
 
-func TestColumnQx_AND_2(t *testing.T) {
+func TestQxConjunction_QxN(t *testing.T) {
 	type Example struct {
 		Name string `gorm:"primary_key;type:varchar(100);"`
 		Type string `gorm:"column:type;"`
@@ -104,7 +104,7 @@ func TestColumnQx_AND_2(t *testing.T) {
 	})
 }
 
-func TestColumnQx_AND_3(t *testing.T) {
+func TestNewQx(t *testing.T) {
 	type Example struct {
 		Name string `gorm:"primary_key;type:varchar(100);"`
 		Type string `gorm:"column:type;"`
@@ -143,7 +143,7 @@ func TestColumnQx_AND_3(t *testing.T) {
 	})
 }
 
-func TestColumnQx_AND_4(t *testing.T) {
+func TestQx(t *testing.T) {
 	type Example struct {
 		Name string `gorm:"primary_key;type:varchar(100);"`
 		Type string `gorm:"column:type;"`
@@ -182,7 +182,7 @@ func TestColumnQx_AND_4(t *testing.T) {
 	})
 }
 
-func TestColumnQx_AND_5(t *testing.T) {
+func TestQxConjunction_Between(t *testing.T) {
 	type Example struct {
 		Name string `gorm:"primary_key;type:varchar(100);"`
 		Type string `gorm:"column:type;"`
@@ -205,4 +205,18 @@ func TestColumnQx_AND_5(t *testing.T) {
 		require.Equal(t, "abc", one.Name)
 		t.Log(neatjsons.S(one))
 	})
+}
+
+func TestNewQxConjunction(t *testing.T) {
+	qx := NewQxConjunction("name=? AND type=?", "abc", "xyz")
+	require.Equal(t, "name=? AND type=?", qx.Qs())
+	require.Equal(t, []any{"abc", "xyz"}, qx.Args())
+}
+
+func TestQxConjunction_OR1(t *testing.T) {
+	const columnName = ColumnName[string]("name")
+
+	qx := NewQx(columnName.Eq("abc")).OR1(columnName.Eq("aaa"))
+	require.Equal(t, "((name=?) OR (name=?))", qx.Qs())
+	require.Equal(t, []any{"abc", "aaa"}, qx.Args())
 }

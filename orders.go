@@ -34,7 +34,7 @@ func (ob Ordering) Ox() string {
 // Orders converts the Ordering to a string. Note that if the type is not specific, GORM's logic could ignore it.
 // Orders 将 Ordering 转换为字符串。请注意，如果类型不明确，它可能会被 GORM 的逻辑忽略。
 func (ob Ordering) Orders() string {
-	return string(ob)
+	return ob.Ox()
 }
 
 // Scope converts the Ordering to a GORM ScopeFunction used with db.Scopes().

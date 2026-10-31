@@ -9,18 +9,6 @@ package gormcnm
 
 import "gorm.io/gorm"
 
-// QxType is an alias when using QxConjunction as a short type name
-// QxType 是 QxConjunction 的别名，用作简短的类型名称
-type QxType = QxConjunction
-
-// NewQx creates a new QxConjunction instance with the provided statement and arguments
-// NewQx 使用提供的语句和参数创建一个新的 QxConjunction 实例
-func NewQx(stmt string, args ...interface{}) *QxType {
-	return &QxType{
-		statementArgumentsTuple: newStatementArgumentsTuple(stmt, args),
-	}
-}
-
 // QxConjunction is used to construct WHERE queries (AND, OR, NOT) and associated arguments.
 // QxConjunction 用于构造关系查询语句（AND、OR、NOT）以及其对应的参数，以供 db.Where 使用。
 // Example: When combining conditions like a.Eq("xyz") and b.Eq("uvw"), this class concatenates statements with (---) AND (---) and merges arguments into a new list.
@@ -31,45 +19,50 @@ type QxConjunction struct {
 
 // NewQxConjunction creates a new instance of QxConjunction with the provided statement and arguments.
 // NewQxConjunction 使用提供的语句和参数创建一个新的 QxConjunction 实例。
-func NewQxConjunction(stmt string, args ...interface{}) *QxConjunction {
+func NewQxConjunction(stmt string, args ...any) *QxConjunction {
 	return &QxConjunction{
 		statementArgumentsTuple: newStatementArgumentsTuple(stmt, args),
 	}
 }
 
+// QxType is an alias when using QxConjunction as a short type name
+// QxType 是 QxConjunction 的别名，用作简短的类型名称
+type QxType = QxConjunction
+
+// NewQx creates a new QxConjunction instance with the provided statement and arguments
+// NewQx 使用提供的语句和参数创建一个新的 QxConjunction 实例
+func NewQx(stmt string, args ...any) *QxType {
+	return NewQxConjunction(stmt, args...)
+}
+
 // Qx is shorthand for creating a new QxConjunction instance.
 // Qx 是创建 QxConjunction 实例的简写形式。
-func Qx(stmt string, args ...interface{}) *QxConjunction {
+func Qx(stmt string, args ...any) *QxConjunction {
 	return NewQxConjunction(stmt, args...)
 }
 
 // AND combines the current QxConjunction instance with multiple QxConjunction instances using "AND".
 // AND 使用 "AND" 将当前 QxConjunction 实例与多个 QxConjunction 实例组合在一起。
 func (qx *QxConjunction) AND(cs ...*QxConjunction) *QxConjunction {
-	var qss []QsConjunction
-	var qas []*statementArgumentsTuple
-	for _, c := range cs {
-		qss = append(qss, QsConjunction(c.stmt))
-		qas = append(qas, c.statementArgumentsTuple)
-	}
-
-	return &QxConjunction{
-		statementArgumentsTuple: newStatementArgumentsTuple(string(QsConjunction(qx.stmt).AND(qss...)), qx.safeCombineArguments(qas)),
-	}
+	return qx.combine(QsConjunction.AND, cs)
 }
 
 // OR combines the current QxConjunction instance with multiple QxConjunction instances using "OR".
 // OR 使用 "OR" 将当前 QxConjunction 实例与多个 QxConjunction 实例组合在一起。
 func (qx *QxConjunction) OR(cs ...*QxConjunction) *QxConjunction {
-	var qss []QsConjunction
-	var qas []*statementArgumentsTuple
+	return qx.combine(QsConjunction.OR, cs)
+}
+
+// combine joins the statements with the given QsConjunction operation and merges the arguments in the same sequence
+// combine 用给定的 QsConjunction 操作连接语句，并按同样的顺序合并参数
+func (qx *QxConjunction) combine(conjunction func(QsConjunction, ...QsConjunction) QsConjunction, cs []*QxConjunction) *QxConjunction {
+	qss := make([]QsConjunction, 0, len(cs))
+	qas := make([]*statementArgumentsTuple, 0, len(cs))
 	for _, c := range cs {
 		qss = append(qss, QsConjunction(c.stmt))
 		qas = append(qas, c.statementArgumentsTuple)
 	}
-	return &QxConjunction{
-		statementArgumentsTuple: newStatementArgumentsTuple(string(QsConjunction(qx.stmt).OR(qss...)), qx.safeCombineArguments(qas)),
-	}
+	return NewQxConjunction(conjunction(QsConjunction(qx.stmt), qss...).Qs(), qx.safeCombineArguments(qas)...)
 }
 
 // NOT negates the current QxConjunction instance by wrapping the statement with "NOT".
@@ -82,13 +75,13 @@ func (qx *QxConjunction) NOT() *QxConjunction {
 
 // AND1 creates a new QxConjunction instance with the given statement and arguments, then combines it with the current instance using "AND".
 // AND1 使用给定的语句和参数创建一个新的 QxConjunction 实例，然后使用 "AND" 将其与当前实例组合。
-func (qx *QxConjunction) AND1(stmt string, args ...interface{}) *QxConjunction {
+func (qx *QxConjunction) AND1(stmt string, args ...any) *QxConjunction {
 	return qx.AND(NewQxConjunction(stmt, args...))
 }
 
 // OR1 creates a new QxConjunction instance with the given statement and arguments, then combines it with the current instance using "OR".
 // OR1 使用给定的语句和参数创建一个新的 QxConjunction 实例，然后使用 "OR" 将其与当前实例组合。
-func (qx *QxConjunction) OR1(stmt string, args ...interface{}) *QxConjunction {
+func (qx *QxConjunction) OR1(stmt string, args ...any) *QxConjunction {
 	return qx.OR(NewQxConjunction(stmt, args...))
 }
 

@@ -33,3 +33,13 @@ func TestClauseColumn_Assignment(t *testing.T) {
 	require.Equal(t, 888, assignment.Value)
 	require.Equal(t, "students", assignment.Column.Table)
 }
+
+func TestClauseColumn_WithAlias(t *testing.T) {
+	const columnName = ColumnName[string]("name")
+
+	column := columnName.Clause().WithTable("students").WithAlias("student_name").WithRaw(true).Column()
+	require.Equal(t, "students", column.Table)
+	require.Equal(t, "name", column.Name)
+	require.Equal(t, "student_name", column.Alias)
+	require.True(t, column.Raw)
+}

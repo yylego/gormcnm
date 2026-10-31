@@ -1,15 +1,16 @@
 // Package gormcnm provides COALESCE and IFNULL operations for NULL-safe SQL queries
 // Auto handles NULL values in aggregate functions using COALESCE (standard) or IFNULL (MySQL)
-// Supports SUM, COUNT, AVG, MAX, MIN with automatic NULL value protection
+// Supports SUM, AVG, MAX, MIN with automatic NULL value protection
 //
 // gormcnm 提供 COALESCE 和 IFNULL 操作，实现 NULL 安全的 SQL 查询
 // 自动使用 COALESCE（标准）或 IFNULL（MySQL）处理聚合函数中的 NULL 值
-// 支持 SUM、COUNT、AVG、MAX、MIN，具备自动 NULL 值保护
+// 支持 SUM、AVG、MAX、MIN，具备自动 NULL 值保护
 package gormcnm
 
 import (
+	"cmp"
+
 	"github.com/yylego/gormcnm/internal/utils"
-	"github.com/yylego/tern/zerotern"
 )
 
 // COALESCE creates a COALESCE function wrapper for handling NULL values in SQL queries
@@ -46,32 +47,63 @@ func NewCoalesceNonNullGuardian(methodName string, columnName string) *CoalesceN
 	}
 }
 
-// Stmt generates an SQL statement for the COALESCE or IFNULL function with the given function and default value.
-// Stmt 生成一个 SQL 语句，包含 COALESCE 或 IFNULL 函数，并指定默认值。
-func (qs *CoalesceNonNullGuardian) Stmt(sfn string, dfv string, alias string) string {
-	return utils.ApplyAliasToColumn(qs.method+"("+sfn+"("+string(qs.column)+"), "+zerotern.VV(dfv, "0")+")", alias)
+// Func generates an SQL statement for the COALESCE / IFNULL function with the given aggregate function and default value.
+// A blank defaultValue falls back to "0".
+// Func 生成一个 SQL 语句，包含 COALESCE 或 IFNULL 函数，并指定聚合函数和默认值；defaultValue 为空时用 "0"。
+func (qs *CoalesceNonNullGuardian) Func(aggregateFunc string, defaultValue string) string {
+	return qs.method + "(" + aggregateFunc + "(" + qs.column + "), " + cmp.Or(defaultValue, "0") + ")"
 }
 
-// SumStmt generates an SQL statement to calculate the sum of the column, using 0 as the default value.
-// SumStmt 生成一个 SQL 语句，计算列的总和，默认值为 0。
-func (qs *CoalesceNonNullGuardian) SumStmt(alias string) string {
-	return qs.Stmt("SUM", "0", alias)
+// FuncAs generates the Func statement with an AS alias, used when scanning into a struct field.
+// FuncAs 生成带 AS 别名的 Func 语句，扫描到结构体字段时使用。
+func (qs *CoalesceNonNullGuardian) FuncAs(aggregateFunc string, defaultValue string, alias string) string {
+	return utils.ApplyAliasToColumn(qs.Func(aggregateFunc, defaultValue), alias)
 }
 
-// MaxStmt generates an SQL statement to retrieve the maximum value of the column, using 0 as the default value.
-// MaxStmt 生成一个 SQL 语句，检索列的最大值，默认值为 0。
-func (qs *CoalesceNonNullGuardian) MaxStmt(alias string) string {
-	return qs.Stmt("MAX", "0", alias)
+// Sum generates an SQL statement to calculate the sum of the column, using 0 as the default value.
+// Sum 生成一个 SQL 语句，计算列的总和，默认值为 0。
+func (qs *CoalesceNonNullGuardian) Sum() string {
+	return qs.Func("SUM", "0")
 }
 
-// MinStmt generates an SQL statement to retrieve the minimum value of the column, using 0 as the default value.
-// MinStmt 生成一个 SQL 语句，检索列的最小值，默认值为 0。
-func (qs *CoalesceNonNullGuardian) MinStmt(alias string) string {
-	return qs.Stmt("MIN", "0", alias)
+// SumAs generates the Sum statement with an AS alias, used when scanning into a struct field.
+// SumAs 生成带 AS 别名的 Sum 语句，扫描到结构体字段时使用。
+func (qs *CoalesceNonNullGuardian) SumAs(alias string) string {
+	return qs.FuncAs("SUM", "0", alias)
 }
 
-// AvgStmt generates an SQL statement to calculate the average value of the column, using 0 as the default value.
-// AvgStmt 生成一个 SQL 语句，计算列的平均值，默认值为 0。
-func (qs *CoalesceNonNullGuardian) AvgStmt(alias string) string {
-	return qs.Stmt("AVG", "0", alias)
+// Max generates an SQL statement to retrieve the maximum value of the column, using 0 as the default value.
+// Max 生成一个 SQL 语句，检索列的最大值，默认值为 0。
+func (qs *CoalesceNonNullGuardian) Max() string {
+	return qs.Func("MAX", "0")
+}
+
+// MaxAs generates the Max statement with an AS alias, used when scanning into a struct field.
+// MaxAs 生成带 AS 别名的 Max 语句，扫描到结构体字段时使用。
+func (qs *CoalesceNonNullGuardian) MaxAs(alias string) string {
+	return qs.FuncAs("MAX", "0", alias)
+}
+
+// Min generates an SQL statement to retrieve the minimum value of the column, using 0 as the default value.
+// Min 生成一个 SQL 语句，检索列的最小值，默认值为 0。
+func (qs *CoalesceNonNullGuardian) Min() string {
+	return qs.Func("MIN", "0")
+}
+
+// MinAs generates the Min statement with an AS alias, used when scanning into a struct field.
+// MinAs 生成带 AS 别名的 Min 语句，扫描到结构体字段时使用。
+func (qs *CoalesceNonNullGuardian) MinAs(alias string) string {
+	return qs.FuncAs("MIN", "0", alias)
+}
+
+// Avg generates an SQL statement to calculate the average value of the column, using 0 as the default value.
+// Avg 生成一个 SQL 语句，计算列的平均值，默认值为 0。
+func (qs *CoalesceNonNullGuardian) Avg() string {
+	return qs.Func("AVG", "0")
+}
+
+// AvgAs generates the Avg statement with an AS alias, used when scanning into a struct field.
+// AvgAs 生成带 AS 别名的 Avg 语句，扫描到结构体字段时使用。
+func (qs *CoalesceNonNullGuardian) AvgAs(alias string) string {
+	return qs.FuncAs("AVG", "0", alias)
 }
