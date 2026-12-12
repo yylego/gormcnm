@@ -35,7 +35,7 @@ func NewQx(stmt string, args ...any) *QxType {
 	return NewQxConjunction(stmt, args...)
 }
 
-// Qx is shorthand for creating a new QxConjunction instance.
+// Qx creates a QxConjunction with a compact function name.
 // Qx 是创建 QxConjunction 实例的简写形式。
 func Qx(stmt string, args ...any) *QxConjunction {
 	return NewQxConjunction(stmt, args...)
@@ -65,7 +65,7 @@ func (qx *QxConjunction) combine(conjunction func(QsConjunction, ...QsConjunctio
 	return NewQxConjunction(conjunction(QsConjunction(qx.stmt), qss...).Qs(), qx.safeCombineArguments(qas)...)
 }
 
-// NOT negates the current QxConjunction instance by wrapping the statement with "NOT".
+// NOT negates the current condition, wrapping its statement in "NOT".
 // NOT 通过在语句外包裹 "NOT" 来对当前 QxConjunction 实例进行逻辑取反。
 func (qx *QxConjunction) NOT() *QxConjunction {
 	return &QxConjunction{
@@ -86,7 +86,7 @@ func (qx *QxConjunction) OR1(stmt string, args ...any) *QxConjunction {
 }
 
 // Scope converts the QxConjunction to a GORM ScopeFunction used with db.Scopes().
-// It applies the SELECT conditions defined by QxConjunction to the GORM select.
+// It adds the QxConjunction condition and arguments to the GORM WHERE clause.
 // Scope 将 QxConjunction 转换为 GORM 的 ScopeFunction，以便于被 db.Scopes() 调用。
 // 它将 QxConjunction 定义的查询条件应用于 GORM 查询。
 func (qx *QxConjunction) Scope() ScopeFunction {

@@ -31,8 +31,14 @@ func TestOrdering_Ob(t *testing.T) {
 	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
-	require.NoError(t, db.Save(&Example{Name: "abc", Type: "xyz"}).Error)
-	require.NoError(t, db.Save(&Example{Name: "aaa", Type: "xxx"}).Error)
+	require.NoError(t, db.Save(&Example{
+		Name: "abc",
+		Type: "xyz",
+	}).Error)
+	require.NoError(t, db.Save(&Example{
+		Name: "aaa",
+		Type: "xxx",
+	}).Error)
 
 	t.Run("case-1", func(t *testing.T) {
 		var res []*Example

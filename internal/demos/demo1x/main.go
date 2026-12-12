@@ -42,7 +42,11 @@ func main() {
 	//CREATE TABLE `accounts` (`username` varchar(100),`nickname` text,`age` integer,PRIMARY KEY (`username`))
 	done.Done(db.AutoMigrate(&Account{}))
 	//INSERT INTO `accounts` (`username`,`nickname`,`age`) VALUES ("alice","Alice",17)
-	done.Done(db.Create(&Account{Username: "alice", Nickname: "Alice", Age: 17}).Error)
+	done.Done(db.Create(&Account{
+		Username: "alice",
+		Nickname: "Alice",
+		Age:      17,
+	}).Error)
 
 	//SELECT * FROM `accounts` WHERE username="alice" ORDER BY `accounts`.`username` LIMIT 1
 	var account Account

@@ -1,6 +1,6 @@
-// Package gormcnmstub tests validate code generation operations used in stub wrapper creation
+// Package gormcnmstub tests validate code generation used to create stub functions
 // Auto verifies generated code correctness and AST manipulation patterns
-// Tests cover stub generation, reflection-based code creation, and syntax validation
+// Tests check stub generation, reflection-based code creation, and syntax validation
 //
 // gormcnmstub 测试包验证存根包装创建中使用的代码生成操作
 // 自动验证生成代码的正确性和 AST 操作模式
@@ -35,7 +35,7 @@ func TestGen(t *testing.T) {
 	must.Equals("gormcnm", packageName)
 
 	cfg := &cls_stub_gen.StubGenConfig{
-		SourceRootPath:    runpath.PARENT.UpTo(2, packageName),
+		SourceRootPath:    runpath.PARENT.Up(1),
 		TargetPackageName: syntaxgo.CurrentPackageName(),
 		ImportOptions:     syntaxgo_ast.NewPackageImportOptions(),
 		OutputPath:        runtestpath.SrcPath(t),

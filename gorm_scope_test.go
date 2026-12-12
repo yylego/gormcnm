@@ -32,8 +32,14 @@ func TestOrdering_Scope(t *testing.T) {
 	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
-	require.NoError(t, db.Save(&Example{Name: "abc", Type: "xyz"}).Error)
-	require.NoError(t, db.Save(&Example{Name: "aaa", Type: "xxx"}).Error)
+	require.NoError(t, db.Save(&Example{
+		Name: "abc",
+		Type: "xyz",
+	}).Error)
+	require.NoError(t, db.Save(&Example{
+		Name: "aaa",
+		Type: "xxx",
+	}).Error)
 
 	t.Run("case-1", func(t *testing.T) {
 		var res []*Example
@@ -73,8 +79,14 @@ func TestQxConjunction_Scope(t *testing.T) {
 
 	tests.NewDBRun(t, func(db *gorm.DB) {
 		require.NoError(t, db.AutoMigrate(&Example{}))
-		require.NoError(t, db.Save(&Example{Name: "abc", Type: "xyz"}).Error)
-		require.NoError(t, db.Save(&Example{Name: "aaa", Type: "xxx"}).Error)
+		require.NoError(t, db.Save(&Example{
+			Name: "abc",
+			Type: "xyz",
+		}).Error)
+		require.NoError(t, db.Save(&Example{
+			Name: "aaa",
+			Type: "xxx",
+		}).Error)
 
 		{
 			var one Example
@@ -103,9 +115,21 @@ func TestQxConjunction_Scope_Example2(t *testing.T) {
 
 	tests.NewDBRun(t, func(db *gorm.DB) {
 		require.NoError(t, db.AutoMigrate(&Example{}))
-		require.NoError(t, db.Save(&Example{Name: "abc", Type: "xyz", Rank: 25}).Error)
-		require.NoError(t, db.Save(&Example{Name: "aaa", Type: "xxx", Rank: 30}).Error)
-		require.NoError(t, db.Save(&Example{Name: "def", Type: "yyy", Rank: 20}).Error)
+		require.NoError(t, db.Save(&Example{
+			Name: "abc",
+			Type: "xyz",
+			Rank: 25,
+		}).Error)
+		require.NoError(t, db.Save(&Example{
+			Name: "aaa",
+			Type: "xxx",
+			Rank: 30,
+		}).Error)
+		require.NoError(t, db.Save(&Example{
+			Name: "def",
+			Type: "uvw",
+			Rank: 20,
+		}).Error)
 
 		{
 			var one Example
@@ -133,8 +157,14 @@ func TestSelectStatement_Scope(t *testing.T) {
 
 	tests.NewDBRun(t, func(db *gorm.DB) {
 		require.NoError(t, db.AutoMigrate(&Example{}))
-		require.NoError(t, db.Save(&Example{Name: "abc", Rank: 100}).Error)
-		require.NoError(t, db.Save(&Example{Name: "aaa", Rank: 101}).Error)
+		require.NoError(t, db.Save(&Example{
+			Name: "abc",
+			Rank: 100,
+		}).Error)
+		require.NoError(t, db.Save(&Example{
+			Name: "aaa",
+			Rank: 101,
+		}).Error)
 
 		type Result struct {
 			Name string

@@ -29,8 +29,14 @@ func TestSelectStatement_Combine(t *testing.T) {
 
 	tests.NewDBRun(t, func(db *gorm.DB) {
 		require.NoError(t, db.AutoMigrate(&Example{}))
-		require.NoError(t, db.Save(&Example{Name: "abc", Rank: 100}).Error)
-		require.NoError(t, db.Save(&Example{Name: "aaa", Rank: 101}).Error)
+		require.NoError(t, db.Save(&Example{
+			Name: "abc",
+			Rank: 100,
+		}).Error)
+		require.NoError(t, db.Save(&Example{
+			Name: "aaa",
+			Rank: 101,
+		}).Error)
 
 		type Result struct {
 			Name string

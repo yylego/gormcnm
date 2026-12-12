@@ -14,7 +14,7 @@ import (
 )
 
 func TestExample(t *testing.T) {
-	// Example is a gorm model define 3 fields(name, type, rank)
+	// Example defines a GORM table with 3 fields (name, type, rank)
 	type Example struct {
 		Name string  `gorm:"primary_key;type:varchar(100);"`
 		Type *string `gorm:"column:type;"` //通常不建议把字段定义为指针类型，但不建议不表示不能，因此要试试这种场景
@@ -31,15 +31,23 @@ func TestExample(t *testing.T) {
 	tests.NewDBRun(t, func(db *gorm.DB) {
 		//create example data
 		done.Done(db.AutoMigrate(&Example{}))
-		done.Done(db.Save(&Example{Name: "abc", Type: new("xyz"), Rank: new(123)}).Error)
-		done.Done(db.Save(&Example{Name: "aaa", Type: new("xxx"), Rank: new(456)}).Error)
+		done.Done(db.Save(&Example{
+			Name: "abc",
+			Type: new("xyz"),
+			Rank: new(123),
+		}).Error)
+		done.Done(db.Save(&Example{
+			Name: "aaa",
+			Type: new("xxx"),
+			Rank: new(456),
+		}).Error)
 
 		{
 			var res Example
 			err := db.Where("name=?", "abc").First(&res).Error
 			done.Done(err)
 			fmt.Println(res)
-			require.Equal(t, 123, utils.GetPointerValue(res.Rank))
+			require.Equal(t, 123, utils.Dereference(res.Rank))
 		}
 		{ //select an example data
 			var res Example
@@ -51,7 +59,7 @@ func TestExample(t *testing.T) {
 				panic(errors.WithMessage(err, "wrong"))
 			}
 			fmt.Println(res)
-			require.Equal(t, 123, utils.GetPointerValue(res.Rank))
+			require.Equal(t, 123, utils.Dereference(res.Rank))
 		}
 	})
 }

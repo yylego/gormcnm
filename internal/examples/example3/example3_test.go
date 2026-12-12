@@ -1,6 +1,6 @@
 // Package example3 demonstrates advanced table join operations using gormcnm
 // Auto generates complex SQL joins with type-safe column operations
-// Tests compare traditional SQL with gormcnm-generated equivalent queries
+// Tests compare handwritten SQL with equivalent queries built using gormcnm
 //
 // example3 包演示了使用 gormcnm 的高级表连接操作
 // 自动生成具有类型安全列操作的复杂 SQL 连接
@@ -31,13 +31,31 @@ func TestExample(t *testing.T) {
 		done.Done(db.AutoMigrate(&Student{}, &Score{}))
 
 		students := []Student{
-			{ID: 1, Name: "Alice"},
-			{ID: 2, Name: "Bob"},
+			{
+				ID:   1,
+				Name: "Alice",
+			},
+			{
+				ID:   2,
+				Name: "Bob",
+			},
 		}
 		scores := []Score{
-			{ID: 1, StudentID: 1, Points: 85},
-			{ID: 2, StudentID: 1, Points: 92},
-			{ID: 3, StudentID: 2, Points: 78},
+			{
+				ID:        1,
+				StudentID: 1,
+				Points:    85,
+			},
+			{
+				ID:        2,
+				StudentID: 1,
+				Points:    92,
+			},
+			{
+				ID:        3,
+				StudentID: 2,
+				Points:    78,
+			},
 		}
 		done.Done(db.Create(&students).Error)
 		done.Done(db.Create(&scores).Error)

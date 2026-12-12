@@ -58,13 +58,13 @@ func (qs QsConjunction) combine(keyword string, qcs []QsConjunction) QsConjuncti
 	return "(" + QsConjunction(strings.Join(qss, keyword)) + ")"
 }
 
-// NOT negates the QsConjunction instance by wrapping it with "NOT".
+// NOT wraps the QsConjunction in "NOT" to negate it.
 // NOT 通过添加 "NOT" 来对 QsConjunction 实例进行逻辑取反。
 func (qs QsConjunction) NOT() QsConjunction {
 	return QsConjunction(fmt.Sprintf("NOT(%s)", qs))
 }
 
-// Value prevents GORM from using QsConjunction as value by causing a panic.
+// Value panics to prevent GORM from treating QsConjunction as a bound value.
 // Value 阻止 GORM 把 QsConjunction 当值使用，通过触发 panic 实现。
 // 当你定义了一个类型为 type xxx string 的自定义类型，并尝试将其用作查询条件时，GORM 会将整个自定义类型作为一个值来处理，而不是将其展开为 SQL 语句中的占位符。
 // 因此也就是说 db.Where(xxx("name = ? AND type = ?")) 这个是不行的
@@ -74,8 +74,8 @@ func (qs QsConjunction) NOT() QsConjunction {
 // 这就是这里给出 Value { panic } 的原因
 // 这样，假如你不把结果转换为 string，而是直接往 where 条件里传递，就会在 where 条件中触发 value 异常
 func (qs QsConjunction) Value() (driver.Value, error) {
-	panic(valueIsNotCallable) // If this error occurs, the caller must adjust their code. See error code comments.
-	// 如果报这个错误，调用侧需要修改代码。具体可参考错误码的注释。
+	panic(valueIsNotCallable) // Invoking code must convert the condition to SQL text. See the comments on valueIsNotCallable.
+	// 如果报这个错误，调用侧需要修改代码。具体可参考 valueIsNotCallable 的注释。
 }
 
 // Qs convert the QsConjunction instance into a string representation.

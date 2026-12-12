@@ -13,7 +13,7 @@ import (
 )
 
 func TestExample(t *testing.T) {
-	// Example is a gorm model define 3 fields(name, type, rank)
+	// Example defines a GORM table with 3 fields (name, type, rank)
 	type Example struct {
 		Name string `gorm:"primary_key;type:varchar(100);"`
 		Type string `gorm:"column:type;"`
@@ -30,8 +30,16 @@ func TestExample(t *testing.T) {
 	tests.NewDBRun(t, func(db *gorm.DB) {
 		//create example data
 		done.Done(db.AutoMigrate(&Example{}))
-		done.Done(db.Save(&Example{Name: "abc", Type: "xyz", Rank: 123}).Error)
-		done.Done(db.Save(&Example{Name: "aaa", Type: "xxx", Rank: 456}).Error)
+		done.Done(db.Save(&Example{
+			Name: "abc",
+			Type: "xyz",
+			Rank: 123,
+		}).Error)
+		done.Done(db.Save(&Example{
+			Name: "aaa",
+			Type: "xxx",
+			Rank: 456,
+		}).Error)
 
 		{
 			var res Example

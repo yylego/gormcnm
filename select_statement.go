@@ -1,4 +1,4 @@
-// Package gormcnm provides SELECT statement building operations for custom column selection
+// Package gormcnm builds SELECT statements with custom column selection
 // Auto constructs SELECT clauses with column combinations, aliases, and aggregate functions
 // Supports building complex SELECT queries with type-safe column management and GORM integration
 //
@@ -18,8 +18,8 @@ import (
 // Auto combines multiple select statements with comma separation to form multi-column queries
 //
 // Usage scenarios:
-// - 99% of cases db.Select requires no parameters
-// - However, with complex queries such as: SELECT COUNT(CASE WHEN condition THEN 1 END) as cnt
+// - Selecting plain column names needs no bound arguments
+// - Complex expressions can bind arguments, such as: COUNT(CASE WHEN age > ? THEN 1 END) as cnt
 // - Need to merge multiple column select statements and corresponding parameters
 // - Columns are separated using commas
 //
@@ -28,15 +28,15 @@ import (
 // 自动使用逗号分隔合并多个 SELECT 语句进行多列查询
 //
 // 使用场景说明：
-// - 99%的情况下 db.Select 不需要参数
-// - 但对于复杂查询如：SELECT COUNT(CASE WHEN condition THEN 1 END) as cnt
+// - 选择普通列名不需要绑定参数
+// - 复杂表达式可以绑定参数，例如：COUNT(CASE WHEN age > ? THEN 1 END) as cnt
 // - 需要合并多个列的 SELECT 语句和对应参数
 // - 各列之间使用逗号分隔
 type SelectStatement struct {
 	*statementArgumentsTuple // Embedded statement-arguments tuple // 嵌入的语句-参数元组
 }
 
-// NewSelectStatement creates a new SelectStatement with the provided query string and arguments.
+// NewSelectStatement creates a new SelectStatement with the provided SQL fragment and arguments.
 // NewSelectStatement 使用提供的查询字符串和参数创建一个新的 SelectStatement 实例。
 func NewSelectStatement(stmt string, args ...any) *SelectStatement {
 	return &SelectStatement{
@@ -54,7 +54,7 @@ func NewSx(stmt string, args ...any) *SxType {
 	return NewSelectStatement(stmt, args...)
 }
 
-// Combine combines the current SelectStatement with other SelectStatements by merging their query strings and arguments.
+// Combine merges the current and supplied SelectStatements, joining the SQL fragments and arguments in sequence.
 // Combine 将当前的 SelectStatement 与其他 SelectStatement 合并，通过合并它们的查询字符串和参数。
 func (sx *SelectStatement) Combine(cs ...*SelectStatement) *SelectStatement {
 	return combineSelectStatements(append([]*SelectStatement{sx}, cs...))
@@ -75,7 +75,7 @@ func combineSelectStatements(sxs []*SelectStatement) *SelectStatement {
 }
 
 // Scope converts the SelectStatement to a GORM ScopeFunction used with db.Scopes().
-// It applies the SELECT operation defined by SelectStatement to the GORM select.
+// It passes the SelectStatement's SQL fragment and arguments to GORM Select.
 // Scope 将 SelectStatement 转换为 GORM 的 ScopeFunction，以便于被 db.Scopes() 调用。
 // 它将 SelectStatement 定义的查询语句应用于 GORM 查询。
 func (sx *SelectStatement) Scope() ScopeFunction {

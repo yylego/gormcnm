@@ -39,8 +39,16 @@ func TestColumnOperationClass_Where(t *testing.T) {
 	defer rese.F0(rese.P1(db.DB()).Close)
 
 	done.Done(db.AutoMigrate(&Example{}))
-	done.Done(db.Save(&Example{Name: "abc", Type: "xyz", Rank: 123}).Error)
-	done.Done(db.Save(&Example{Name: "aaa", Type: "xxx", Rank: 456}).Error)
+	done.Done(db.Save(&Example{
+		Name: "abc",
+		Type: "xyz",
+		Rank: 123,
+	}).Error)
+	done.Done(db.Save(&Example{
+		Name: "aaa",
+		Type: "xxx",
+		Rank: 456,
+	}).Error)
 
 	t.Run("case-1", func(t *testing.T) {
 		result := db.Model(&Example{}).Where(
@@ -58,26 +66,23 @@ func TestColumnOperationClass_Where(t *testing.T) {
 
 	t.Run("case-2", func(t *testing.T) {
 		stmt := db.Model(&Example{})
-		stmt = operation.Where(stmt, operation.Qx(columnName.Eq("aaa")).
-			AND(
-				operation.Qx(columnType.Eq("xxx")),
-				operation.Qx(columnRank.Eq(456)),
-			).
-			OR1(columnName.Eq("abc")),
-		)
+		qx := operation.Qx(columnName.Eq("aaa")).
+			AND(operation.Qx(columnType.Eq("xxx")), operation.Qx(columnRank.Eq(456))).
+			OR1(columnName.Eq("abc"))
+		stmt = operation.Where(stmt, qx)
 		var results []*Example
-		require.NoError(t, stmt.Find(&results).Error)
+		require.NoError(t, stmt.Order(columnName.Asc()).Find(&results).Error)
+		require.Len(t, results, 2)
+		require.Equal(t, "aaa", results[0].Name)
+		require.Equal(t, "abc", results[1].Name)
 		t.Log(neatjsons.S(results))
 	})
 
 	t.Run("case-3", func(t *testing.T) {
 		stmt := db.Model(&Example{})
-		stmt = operation.Where(stmt, operation.Qx(columnName.Eq("aaa")).
-			AND(
-				operation.Qx(columnType.Eq("xxx")),
-				operation.Qx(columnRank.Eq(456)),
-			),
-		)
+		qx := operation.Qx(columnName.Eq("aaa")).
+			AND(operation.Qx(columnType.Eq("xxx")), operation.Qx(columnRank.Eq(456)))
+		stmt = operation.Where(stmt, qx)
 		result := operation.UpdateColumns(stmt, operation.NewKw().Kw(columnRank.Kv(100)).Kw(columnType.Kv("uvw")))
 		require.NoError(t, result.Error)
 		require.Equal(t, int64(1), result.RowsAffected)
@@ -113,8 +118,16 @@ func TestColumnOperationClass_Merge(t *testing.T) {
 	defer rese.F0(rese.P1(db.DB()).Close)
 
 	done.Done(db.AutoMigrate(&Example{}))
-	done.Done(db.Save(&Example{Name: "abc", Type: "xyz", Rank: 123}).Error)
-	done.Done(db.Save(&Example{Name: "aaa", Type: "xxx", Rank: 456}).Error)
+	done.Done(db.Save(&Example{
+		Name: "abc",
+		Type: "xyz",
+		Rank: 123,
+	}).Error)
+	done.Done(db.Save(&Example{
+		Name: "aaa",
+		Type: "xxx",
+		Rank: 456,
+	}).Error)
 
 	type resType struct {
 		Who string
@@ -184,8 +197,16 @@ func TestColumnOperationClass_Count(t *testing.T) {
 
 	tests.NewDBRun(t, func(db *gorm.DB) {
 		done.Done(db.AutoMigrate(&Example{}))
-		done.Done(db.Save(&Example{Name: "abc", Type: "xyz", Rank: 123}).Error)
-		done.Done(db.Save(&Example{Name: "aaa", Type: "xxx", Rank: 456}).Error)
+		done.Done(db.Save(&Example{
+			Name: "abc",
+			Type: "xyz",
+			Rank: 123,
+		}).Error)
+		done.Done(db.Save(&Example{
+			Name: "aaa",
+			Type: "xxx",
+			Rank: 456,
+		}).Error)
 
 		type resType struct {
 			Cnt int64
@@ -219,8 +240,16 @@ func TestColumnOperationClass_CountCaseWhen(t *testing.T) {
 	defer rese.F0(rese.P1(db.DB()).Close)
 
 	done.Done(db.AutoMigrate(&Example{}))
-	done.Done(db.Save(&Example{Name: "abc", Type: "xyz", Rank: 123}).Error)
-	done.Done(db.Save(&Example{Name: "aaa", Type: "xxx", Rank: 456}).Error)
+	done.Done(db.Save(&Example{
+		Name: "abc",
+		Type: "xyz",
+		Rank: 123,
+	}).Error)
+	done.Done(db.Save(&Example{
+		Name: "aaa",
+		Type: "xxx",
+		Rank: 456,
+	}).Error)
 
 	type resType struct {
 		Cnt int64
@@ -327,7 +356,11 @@ func TestColumnOperationClass_ClauseColumns(t *testing.T) {
 
 	// e.g. the conflict target of an upsert: clause.OnConflict{Columns: cls.ClauseColumns(cls.Code, cls.Date)}
 	// 例如 upsert 的冲突列：clause.OnConflict{Columns: cls.ClauseColumns(cls.Code, cls.Date)}
-	require.Equal(t, []clause.Column{{Name: "code"}, {Name: "date"}}, operation.ClauseColumns(columnCode, columnDate))
+	require.Equal(t, []clause.Column{{
+		Name: "code",
+	}, {
+		Name: "date",
+	}}, operation.ClauseColumns(columnCode, columnDate))
 }
 
 func TestColumnOperationClass_CombineColumnNames(t *testing.T) {
@@ -406,4 +439,37 @@ func TestColumnOperationClass_INNERJOIN(t *testing.T) {
 	require.Equal(t, "RIGHT JOIN scores ON scores.student_id=students.id", operation.RIGHTJOIN("scores").On(columnStudentID.OnEq(columnID)))
 	require.Equal(t, "INNER JOIN scores ON scores.student_id=students.id", operation.INNERJOIN("scores").On(columnStudentID.OnEq(columnID)))
 	require.Equal(t, "CROSS JOIN scores ON scores.student_id=students.id", operation.CROSSJOIN("scores").On(columnStudentID.OnEq(columnID)))
+}
+
+func TestColumnOperationClass_CROSSJOIN(t *testing.T) {
+	type Style struct {
+		Name string `gorm:"primaryKey"`
+	}
+	type Size struct {
+		Code string `gorm:"primaryKey"`
+	}
+
+	db := tests.NewMemDB(t)
+	require.NoError(t, db.AutoMigrate(&Style{}, &Size{}))
+	require.NoError(t, db.Create(&[]*Style{{
+		Name: "blue",
+	}, {
+		Name: "red",
+	}}).Error)
+	require.NoError(t, db.Create(&[]*Size{{
+		Code: "L",
+	}, {
+		Code: "M",
+	}}).Error)
+
+	operation := &gormcnm.ColumnOperationClass{}
+
+	// A cross join pairs each row with each row, so it takes no condition
+	// 交叉连接把两张表的每一行两两配对，不需要条件
+	join := operation.CROSSJOIN("sizes").On()
+	require.Equal(t, "CROSS JOIN sizes", join)
+
+	var names []string
+	require.NoError(t, db.Table("styles").Select("styles.name || '-' || sizes.code").Joins(join).Order("styles.name, sizes.code").Scan(&names).Error)
+	require.Equal(t, []string{"blue-L", "blue-M", "red-L", "red-M"}, names)
 }

@@ -100,7 +100,11 @@ func main() {
 	//CREATE TABLE `accounts` (`username` varchar(100),`nickname` text,`age` integer,PRIMARY KEY (`username`))
 	done.Done(db.AutoMigrate(&Account{}))
 	//INSERT INTO `accounts` (`username`,`nickname`,`age`) VALUES ("alice","Alice",17)
-	done.Done(db.Create(&Account{Username: "alice", Nickname: "Alice", Age: 17}).Error)
+	done.Done(db.Create(&Account{
+		Username: "alice",
+		Nickname: "Alice",
+		Age:      17,
+	}).Error)
 
 	//SELECT * FROM `accounts` WHERE username="alice" ORDER BY `accounts`.`username` LIMIT 1
 	var account Account
@@ -149,7 +153,7 @@ import (
 	"gorm.io/gorm/logger"
 )
 
-// Example is a gorm model define 3 fields(name, type, rank)
+// Example defines a GORM table with 3 fields (name, type, rank)
 type Example struct {
 	Name string `gorm:"primary_key;type:varchar(100);"`
 	Type string `gorm:"column:type;"`
@@ -173,8 +177,16 @@ func main() {
 
 	//create example data
 	done.Done(db.AutoMigrate(&Example{}))
-	done.Done(db.Save(&Example{Name: "abc", Type: "xyz", Rank: 123}).Error)
-	done.Done(db.Save(&Example{Name: "aaa", Type: "xxx", Rank: 456}).Error)
+	done.Done(db.Save(&Example{
+		Name: "abc",
+		Type: "xyz",
+		Rank: 123,
+	}).Error)
+	done.Done(db.Save(&Example{
+		Name: "aaa",
+		Type: "xxx",
+		Rank: 456,
+	}).Error)
 
 	{
 		//SELECT * FROM `examples` WHERE name="abc" ORDER BY `examples`.`name` LIMIT 1
@@ -201,7 +213,7 @@ func main() {
 
 ## 🔥 Generated Columns with gormcngen
 
-In real projects, column names are generated instead of handwritten: [gormcngen](https://github.com/yylego/gormcngen) reads each model and generates a columns struct plus a `Columns()` method:
+In practice, column names are generated instead of handwritten: [gormcngen](https://github.com/yylego/gormcngen) reads each GORM struct and generates a columns struct plus a `Columns()` method:
 
 ```go
 func (c *Example) Columns() *ExampleColumns {
@@ -220,7 +232,7 @@ type ExampleColumns struct {
 }
 ```
 
-`gormcnm.Cnm(c.Rank, "rank")` infers the column type from the model field, so a field type change shows up as a compile error until the code is regenerated. Queries then go through `cls`:
+`gormcnm.Cnm(c.Rank, "rank")` infers the column type from the struct field, so changing the field type breaks compilation; regenerating the code fixes it. Queries then go through `cls`:
 
 ```go
 var res Example
@@ -228,7 +240,7 @@ cls := res.Columns()
 err := db.Where(cls.Name.Eq("abc")).Where(cls.Rank.Gt(100)).Order(cls.Rank.Desc()).First(&res).Error
 ```
 
-Renaming a model field with the IDE updates every `cls.X` usage at once, and searching references of `cls.Name` finds each query and update touching that column.
+IDE refactoring can update references to a `cls.X` column field in one operation; searching references of `cls.Name` finds the queries and updates touching that column. GORM struct fields and column fields are distinct Go symbols, so regenerate the code once a struct field is renamed.
 
 👉 See **[gormcngen](https://github.com/yylego/gormcngen)** to set up the generation.
 
@@ -241,6 +253,8 @@ The `ColumnName[T]` generic type provides type-safe SQL operations:
 ```go
 type ColumnName[T any] string
 ```
+
+The type checks argument values at compile time. Names and SQL expressions must follow the syntax and quoting of the SQL dialect in use. Quote the table name and the column name one at a time.
 
 ### Comparison Operations
 
@@ -255,28 +269,34 @@ db.Where(columnAge.Lte(65))      // <=
 
 ### Range and Pattern Operations
 
-| Method          | SQL               | Example                   |
-| --------------- | ----------------- | ------------------------- |
-| `Between(a, b)` | `BETWEEN a AND b` | `cls.Age.Between(18, 65)` |
-| `In(values)`    | `IN (...)`        | `cls.ID.In([]int{1,2,3})` |
-| `Like(pattern)` | `LIKE pattern`    | `cls.Name.Like("A%")`     |
-| `IsNull()`      | `IS NULL`         | `cls.DeletedAt.IsNull()`  |
-| `IsNotNull()`   | `IS NOT NULL`     | `cls.Email.IsNotNull()`   |
+| Method               | SQL                                 | Example                            |
+| -------------------- | ----------------------------------- | ---------------------------------- |
+| `Between(a, b)`      | `BETWEEN a AND b`                   | `cls.Age.Between(18, 65)`          |
+| `In(values)`         | `IN (...)`                          | `cls.ID.In([]int{1,2,3})`          |
+| `Like(pattern)`      | `LIKE pattern`                      | `cls.Name.Like("A%")`              |
+| `LikeFold(pattern)`  | `LOWER(column) LIKE LOWER(pattern)` | `cls.Name.LikeFold("%alice%")`     |
+| `EqFold(value)`      | `LOWER(column) = LOWER(value)`      | `cls.Domain.EqFold("Example.com")` |
+| `Contains(text)`     | `LIKE '%text%'`, `%` `_` escaped    | `cls.Name.Contains(keyword)`       |
+| `ContainsFold(text)` | `Contains`, ignoring case           | `cls.Name.ContainsFold(keyword)`   |
+| `IsNull()`           | `IS NULL`                           | `cls.DeletedAt.IsNull()`           |
+| `IsNotNull()`        | `IS NOT NULL`                       | `cls.Nickname.IsNotNull()`         |
 
 > With `*T` columns, `Eq(nil)` / `Ne(nil)` match no rows in SQL; use `IsNull()` / `IsNotNull()` to match NULL.
+> GORM expands a zero-length slice in `NotIn` to `NOT IN (NULL)`, which matches no rows. Omit the condition when there is nothing to exclude.
+> `EqFold` / `LikeFold` / `ContainsFold` wrap the column in `LOWER()`, so a plain index on the column does not serve them. `EqFold` uses an index built on `LOWER(column)`; values whose case carries no meaning are best stored in lowercase and queried with `Eq`, which a plain index serves.
 
 ### Update Operations
 
-| Method      | Description          | Example                                                      |
-| ----------- | -------------------- | ------------------------------------------------------------ |
-| `Kv(value)` | Single field update  | `db.Model(&student).Update(cls.Age.Kv(26))`                  |
-| `Kw(value)` | Build update map     | `cls.Age.Kw(26).Kw(cls.Email.Kv("new@example.com")).AsMap()` |
-| `KeAdd(n)`  | Expression: add      | `db.Model(&student).Update(cls.Age.KeAdd(1))`                |
-| `KeSub(n)`  | Expression: subtract | `db.Model(&student).Update(cls.Score.KeSub(10))`             |
+| Method      | Description          | Example                                                 |
+| ----------- | -------------------- | ------------------------------------------------------- |
+| `Kv(value)` | Single field update  | `db.Model(&student).Update(cls.Age.Kv(26))`             |
+| `Kw(value)` | Build update map     | `cls.Age.Kw(26).Kw(cls.Nickname.Kv("NewNick")).AsMap()` |
+| `KeAdd(n)`  | Expression: add      | `db.Model(&student).Update(cls.Age.KeAdd(1))`           |
+| `KeSub(n)`  | Expression: subtract | `db.Model(&student).Update(cls.Score.KeSub(10))`        |
 
 ### ColumnValueMap Usage
 
-`ColumnValueMap` is used when updating multiple columns with `gormrepo.Updates`, `gormrepo.UpdatesM`, or GORM native `db.Updates`.
+`ColumnValueMap` supports updates to multiple columns through `gormrepo.Updates`, `gormrepo.UpdatesM`, and GORM native `db.Updates`.
 
 **With gormrepo.Updates** (requires `AsMap()` conversion):
 
@@ -374,9 +394,11 @@ err := repo.With(ctx, db).Updates(
 
 ## Extension Packages
 
-This package includes extension sub-packages for specialized database operations:
+These extension sub-packages support database-specific operations:
 
-- 📦 **gormcnmjson** - Type-safe JSON column operations (SQLite JSON functions support)
+- 📦 **gormcnmjson** - Type-safe JSON column operations (SQLite JSON functions support). Named types get the same numeric and boolean casts; apostrophes in JSON paths are escaped. Column names remain trusted SQL expressions.
+
+Object paths look like `specs.brand`. When the JSON root is a list, `[0]` addresses its first element. `Set` writes boolean values as JSON `true` and `false`.
 
 ```go
 meta := gormcnmjson.Raw(cls.Meta)
@@ -402,7 +424,7 @@ Explore the complete GORM ecosystem with these integrated packages:
 ### Core Ecosystem
 
 - **[gormcnm](https://github.com/yylego/gormcnm)** - GORM foundation providing type-safe column operations and statement construction (this project)
-- **[gormcngen](https://github.com/yylego/gormcngen)** - Code generation tool using AST, enables type-safe GORM operations
+- **[gormcngen](https://github.com/yylego/gormcngen)** - AST-based code generation, enables type-safe GORM operations
 - **[gormrepo](https://github.com/yylego/gormrepo)** - Repo pattern implementation with GORM best practices
 - **[gormmom](https://github.com/yylego/gormmom)** - Native language GORM tag generation engine with smart column naming
 - **[gormzhcn](https://github.com/yylego/gormzhcn)** - Complete Chinese programming interface with GORM

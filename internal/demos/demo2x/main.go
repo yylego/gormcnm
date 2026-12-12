@@ -1,5 +1,5 @@
 // Package main demonstrates advanced gormcnm usage with multi-condition WHERE queries
-// Auto shows comparison with traditional GORM queries vs type-safe column operations
+// Compares GORM queries using string names with type-safe column operations
 // Runs with SQLite IN-MEMORY database to showcase Gt, Lt, Eq operations
 //
 // main 包演示 gormcnm 多条件 WHERE 查询的高级用法
@@ -20,7 +20,7 @@ import (
 	"gorm.io/gorm/logger"
 )
 
-// Example is a gorm model define 3 fields(name, type, rank)
+// Example defines a GORM table with 3 fields (name, type, rank)
 type Example struct {
 	Name string `gorm:"primary_key;type:varchar(100);"`
 	Type string `gorm:"column:type;"`
@@ -44,8 +44,16 @@ func main() {
 
 	//create example data
 	done.Done(db.AutoMigrate(&Example{}))
-	done.Done(db.Save(&Example{Name: "abc", Type: "xyz", Rank: 123}).Error)
-	done.Done(db.Save(&Example{Name: "aaa", Type: "xxx", Rank: 456}).Error)
+	done.Done(db.Save(&Example{
+		Name: "abc",
+		Type: "xyz",
+		Rank: 123,
+	}).Error)
+	done.Done(db.Save(&Example{
+		Name: "aaa",
+		Type: "xxx",
+		Rank: 456,
+	}).Error)
 
 	{
 		//SELECT * FROM `examples` WHERE name="abc" ORDER BY `examples`.`name` LIMIT 1

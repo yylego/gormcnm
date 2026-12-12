@@ -1,6 +1,6 @@
-// Package gormcnm tests validate column value map operations for updates
-// Auto verifies ColumnValueMap functionality with GORM Updates and Save operations
-// Tests cover key-value mapping, batch updates, and value management
+// Package gormcnm tests validate updates using column value maps
+// Verifies ColumnValueMap with GORM Updates and Save operations
+// Checks column-value mappings, batch updates, and value management
 //
 // gormcnm 测试包验证用于更新的列值映射操作
 // 自动验证 ColumnValueMap 功能与 GORM Updates 和 Save 操作
@@ -39,7 +39,7 @@ func TestColumnValueMap_Kw(t *testing.T) {
 	}).Error)
 	require.NoError(t, db.Save(&Example{
 		Name: "bbb",
-		Type: "yyy",
+		Type: "uvw",
 		Rank: 456,
 	}).Error)
 
@@ -60,7 +60,7 @@ func TestColumnValueMap_Kw(t *testing.T) {
 			Qx(
 				columnName.Eq("bbb"),
 			).AND1(
-				columnType.Eq("yyy"),
+				columnType.Eq("uvw"),
 			).AND1(
 				columnRank.Eq(456),
 			).Qx3(),

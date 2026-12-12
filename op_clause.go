@@ -1,6 +1,6 @@
-// Package gormcnm provides GORM clause operations for type-safe column assignments
+// Package gormcnm builds GORM clauses with type-safe column assignments
 // Auto creates clause.Column and clause.Assignment instances with table and alias support
-// Supports building complex SQL clauses with proper column qualification and raw SQL handling
+// Supports SQL clauses with qualified column names and raw SQL handling
 //
 // gormcnm 提供 GORM 子句操作，实现类型安全的列赋值
 // 自动创建 clause.Column 和 clause.Assignment 实例，支持表名和别名
@@ -31,25 +31,25 @@ func (columnName ColumnName[TYPE]) ClauseWithTable(tableName string) *ClauseColu
 	}
 }
 
-// ClauseColumn represents a column with additional properties such as table, alias, and raw flag.
+// ClauseColumn represents a column with its table, alias, and raw flag.
 // ClauseColumn 表示一个具有额外属性（如表名、别名和 raw 标志）的列。
 type ClauseColumn[TYPE any] clause.Column
 
-// WithTable sets the table name for the ClauseColumn and returns the updated ClauseColumn.
+// WithTable sets the ClauseColumn's table name and returns the same instance.
 // WithTable 为 ClauseColumn 设置表名并返回更新后的 ClauseColumn。
 func (clauseColumn *ClauseColumn[TYPE]) WithTable(tableName string) *ClauseColumn[TYPE] {
 	clauseColumn.Table = tableName
 	return clauseColumn
 }
 
-// WithAlias sets the alias for the ClauseColumn and returns the updated ClauseColumn.
+// WithAlias assigns an alias to the ClauseColumn and returns the same instance.
 // WithAlias 为 ClauseColumn 设置别名并返回更新后的 ClauseColumn。
 func (clauseColumn *ClauseColumn[TYPE]) WithAlias(alias string) *ClauseColumn[TYPE] {
 	clauseColumn.Alias = alias
 	return clauseColumn
 }
 
-// WithRaw sets the raw flag for the ClauseColumn and returns the updated ClauseColumn.
+// WithRaw updates the ClauseColumn's raw flag and returns the same instance.
 // WithRaw 为 ClauseColumn 设置 raw 标志并返回更新后的 ClauseColumn。
 func (clauseColumn *ClauseColumn[TYPE]) WithRaw(raw bool) *ClauseColumn[TYPE] {
 	clauseColumn.Raw = raw
@@ -65,5 +65,8 @@ func (clauseColumn *ClauseColumn[TYPE]) Column() clause.Column {
 // Assignment returns a GORM clause.Assignment, which is used to assign a value to a column.
 // Assignment 返回一个 GORM 的 clause.Assignment，用于将值赋给列。
 func (clauseColumn *ClauseColumn[TYPE]) Assignment(value TYPE) clause.Assignment {
-	return clause.Assignment{Column: clauseColumn.Column(), Value: value}
+	return clause.Assignment{
+		Column: clauseColumn.Column(),
+		Value:  value,
+	}
 }

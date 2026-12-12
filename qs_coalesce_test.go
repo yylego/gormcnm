@@ -1,10 +1,10 @@
-// Package gormcnm tests validate COALESCE and IFNULL operations for NULL-safe aggregates
-// Auto verifies CoalesceNonNullGuardian functionality with SUM, AVG, MAX, MIN operations
-// Tests cover NULL value protection, default value handling, and MySQL/standard SQL compatibility
+// Package gormcnm tests validate NULL-safe aggregates using COALESCE and IFNULL
+// Verifies CoalesceNonNullGuardian with SUM, AVG, MAX, MIN operations
+// Checks fallback values and both SQL forms against SQLite
 //
 // gormcnm 测试包验证 COALESCE 和 IFNULL 操作，实现 NULL 安全的聚合函数
 // 自动验证 CoalesceNonNullGuardian 功能，包含 SUM、AVG、MAX、MIN 操作
-// 测试涵盖 NULL 值保护、默认值处理和 MySQL/标准 SQL 兼容性
+// 测试在 SQLite 上检查默认值以及两种 SQL 写法
 package gormcnm
 
 import (
@@ -88,7 +88,10 @@ func TestCoalesceNonNullGuardian_Func(t *testing.T) {
 		var res resType
 		err := db.Model(&Example{}).Select(columnRank.COALESCE().MaxAs("high") + ", " + columnRank.COALESCE().AvgAs("average")).First(&res).Error
 		require.NoError(t, err)
-		require.Equal(t, resType{High: 456, Average: 289.5}, res)
+		require.Equal(t, resType{
+			High:    456,
+			Average: 289.5,
+		}, res)
 	})
 }
 

@@ -38,11 +38,11 @@ func (op *ColumnOperationClass) CROSSJOIN(tableName string) *TableJoin {
 }
 
 // TableJoin represents a join operation on a table, including its type and name
-// Supports every standard SQL join type: LEFT, RIGHT, INNER, and CROSS joins
+// Exposes LEFT, RIGHT, INNER, and CROSS joins
 // Auto generates correct SQL JOIN syntax with ON clause conditions
 //
 // TableJoin 表示表上的连接操作，包括连接类型和表名
-// 支持所有标准 SQL 连接类型：LEFT、RIGHT、INNER 和 CROSS 连接
+// 提供 LEFT、RIGHT、INNER 和 CROSS 连接
 // 自动生成适当的 SQL JOIN 语法和 ON 子句条件
 type TableJoin struct {
 	whichJoin clause.JoinType // Type of join (LEFT, RIGHT, INNER, CROSS) // 连接类型（LEFT、RIGHT、INNER、CROSS）
@@ -58,8 +58,14 @@ func newTableJoin(whichJoin clause.JoinType, tableName string) *TableJoin {
 	}
 }
 
-// On generates the SQL ON clause for the join, combining multiple statements with "AND".
+// On appends an ON clause to the join, combining conditions with "AND".
+// A cross join takes no condition in standard SQL: CROSSJOIN("sizes").On() gives "CROSS JOIN sizes".
 // On 给连接生成 SQL 的 ON 子句，将多个语句用 "AND" 组合。
+// 标准 SQL 的交叉连接不带条件：CROSSJOIN("sizes").On() 得到 "CROSS JOIN sizes"。
 func (tt *TableJoin) On(stmts ...string) string {
-	return string(tt.whichJoin) + " JOIN " + tt.tableName + " ON " + strings.Join(stmts, " AND ")
+	join := string(tt.whichJoin) + " JOIN " + tt.tableName
+	if tt.whichJoin == clause.CrossJoin && len(stmts) == 0 {
+		return join
+	}
+	return join + " ON " + strings.Join(stmts, " AND ")
 }

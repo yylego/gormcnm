@@ -106,7 +106,7 @@ func (qx *statementArgumentsTuple) Qx3() (string, any, any, any) {
 	return qx.Qs(), qx.args[0], qx.args[1], qx.args[2]
 }
 
-// Qx4 returns the statement string and four arguments in the statementArgumentsTuple instance.
+// Qx4 returns the statement string and 4 arguments in the statementArgumentsTuple instance.
 // Qx4 返回 statementArgumentsTuple 实例的语句字符串和四个参数。
 func (qx *statementArgumentsTuple) Qx4() (string, any, any, any, any) {
 	must.Len(qx.args, 4)

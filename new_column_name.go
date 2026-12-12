@@ -58,7 +58,9 @@ type TableDecoration struct {
 // NewTableDecoration creates a new TableDecoration with the specified table name
 // NewTableDecoration 使用指定的表名创建一个新的 TableDecoration
 func NewTableDecoration(tableName string) ColumnNameDecoration {
-	return &TableDecoration{tableName: tableName}
+	return &TableDecoration{
+		tableName: tableName,
+	}
 }
 
 // DecorateColumnName adds table prefix to the column name when table name is not a blank string
@@ -79,7 +81,9 @@ type CustomDecoration struct {
 // NewCustomDecoration creates a new CustomDecoration with the provided function
 // NewCustomDecoration 使用提供的函数创建一个新的 CustomDecoration
 func NewCustomDecoration(decorateFunc func(name string) string) ColumnNameDecoration {
-	return &CustomDecoration{decorateFunc: decorateFunc}
+	return &CustomDecoration{
+		decorateFunc: decorateFunc,
+	}
 }
 
 // DecorateColumnName applies the custom decoration function to the column name

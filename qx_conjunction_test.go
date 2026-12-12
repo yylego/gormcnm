@@ -1,6 +1,6 @@
-// Package gormcnm tests validate conjunction operations with parameter binding
-// Auto verifies QxConjunction functionality with statement and arguments management
-// Tests cover AND, OR combinations, parameter binding, and GORM WHERE clause integration
+// Package gormcnm tests validate conjunctions with bound arguments
+// Verifies how QxConjunction combines statements and arguments
+// Checks AND, OR combinations, bound arguments, and GORM WHERE clause integration
 //
 // gormcnm 测试包验证查询连接词操作，具备参数绑定功能
 // 自动验证 QxConjunction 功能，包含语句和参数管理
@@ -32,8 +32,14 @@ func TestQxConjunction_QsArgs(t *testing.T) {
 	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
-	require.NoError(t, db.Save(&Example{Name: "abc", Type: "xyz"}).Error)
-	require.NoError(t, db.Save(&Example{Name: "aaa", Type: "xxx"}).Error)
+	require.NoError(t, db.Save(&Example{
+		Name: "abc",
+		Type: "xyz",
+	}).Error)
+	require.NoError(t, db.Save(&Example{
+		Name: "aaa",
+		Type: "xxx",
+	}).Error)
 
 	t.Run("case-1", func(t *testing.T) {
 		var one Example
@@ -49,9 +55,10 @@ func TestQxConjunction_QsArgs(t *testing.T) {
 		qx := columnName.Qx("=?", "abc").OR(columnName.Qx("=?", "aaa"))
 		t.Log(qx.Qs())
 		t.Log(qx.Args())
-		require.NoError(t, db.Where(qx.Qs(), qx.Args()...).Find(&res).Error)
-		require.Contains(t, []string{"abc", "aaa"}, res[0].Name)
-		require.Contains(t, []string{"abc", "aaa"}, res[1].Name)
+		require.NoError(t, db.Where(qx.Qs(), qx.Args()...).Order(columnName.Asc()).Find(&res).Error)
+		require.Len(t, res, 2)
+		require.Equal(t, "aaa", res[0].Name)
+		require.Equal(t, "abc", res[1].Name)
 		t.Log(neatjsons.S(res))
 	})
 	t.Run("case-3", func(t *testing.T) {
@@ -60,7 +67,7 @@ func TestQxConjunction_QsArgs(t *testing.T) {
 		t.Log(qx.Qs())
 		t.Log(qx.Args())
 		require.NoError(t, db.Where(qx.Qs(), qx.Args()...).First(&one).Error)
-		require.NotEqual(t, "abc", one.Name)
+		require.Equal(t, "aaa", one.Name)
 		t.Log(neatjsons.S(one))
 	})
 }
@@ -80,8 +87,14 @@ func TestQxConjunction_QxN(t *testing.T) {
 	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
-	require.NoError(t, db.Save(&Example{Name: "abc", Type: "xyz"}).Error)
-	require.NoError(t, db.Save(&Example{Name: "aaa", Type: "xxx"}).Error)
+	require.NoError(t, db.Save(&Example{
+		Name: "abc",
+		Type: "xyz",
+	}).Error)
+	require.NoError(t, db.Save(&Example{
+		Name: "aaa",
+		Type: "xxx",
+	}).Error)
 
 	t.Run("case-1", func(t *testing.T) {
 		var one Example
@@ -91,15 +104,16 @@ func TestQxConjunction_QxN(t *testing.T) {
 	})
 	t.Run("case-2", func(t *testing.T) {
 		var res []*Example
-		require.NoError(t, db.Where(columnName.Qx("=?", "abc").OR(columnName.Qx("=?", "aaa")).Qx2()).Find(&res).Error)
-		require.Contains(t, []string{"abc", "aaa"}, res[0].Name)
-		require.Contains(t, []string{"abc", "aaa"}, res[1].Name)
+		require.NoError(t, db.Where(columnName.Qx("=?", "abc").OR(columnName.Qx("=?", "aaa")).Qx2()).Order(columnName.Asc()).Find(&res).Error)
+		require.Len(t, res, 2)
+		require.Equal(t, "aaa", res[0].Name)
+		require.Equal(t, "abc", res[1].Name)
 		t.Log(neatjsons.S(res))
 	})
 	t.Run("case-3", func(t *testing.T) {
 		var one Example
 		require.NoError(t, db.Where(columnName.Qx("=?", "abc").NOT().Qx1()).First(&one).Error)
-		require.NotEqual(t, "abc", one.Name)
+		require.Equal(t, "aaa", one.Name)
 		t.Log(neatjsons.S(one))
 	})
 }
@@ -119,8 +133,14 @@ func TestNewQx(t *testing.T) {
 	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
-	require.NoError(t, db.Save(&Example{Name: "abc", Type: "xyz"}).Error)
-	require.NoError(t, db.Save(&Example{Name: "aaa", Type: "xxx"}).Error)
+	require.NoError(t, db.Save(&Example{
+		Name: "abc",
+		Type: "xyz",
+	}).Error)
+	require.NoError(t, db.Save(&Example{
+		Name: "aaa",
+		Type: "xxx",
+	}).Error)
 
 	t.Run("case-1", func(t *testing.T) {
 		var one Example
@@ -130,15 +150,16 @@ func TestNewQx(t *testing.T) {
 	})
 	t.Run("case-2", func(t *testing.T) {
 		var res []*Example
-		require.NoError(t, db.Where(NewQx(columnName.Eq("abc")).OR(NewQx(columnName.Eq("aaa"))).Qx2()).Find(&res).Error)
-		require.Contains(t, []string{"abc", "aaa"}, res[0].Name)
-		require.Contains(t, []string{"abc", "aaa"}, res[1].Name)
+		require.NoError(t, db.Where(NewQx(columnName.Eq("abc")).OR(NewQx(columnName.Eq("aaa"))).Qx2()).Order(columnName.Asc()).Find(&res).Error)
+		require.Len(t, res, 2)
+		require.Equal(t, "aaa", res[0].Name)
+		require.Equal(t, "abc", res[1].Name)
 		t.Log(neatjsons.S(res))
 	})
 	t.Run("case-3", func(t *testing.T) {
 		var one Example
 		require.NoError(t, db.Where(NewQx(columnName.Eq("abc")).NOT().Qx1()).First(&one).Error)
-		require.NotEqual(t, "abc", one.Name)
+		require.Equal(t, "aaa", one.Name)
 		t.Log(neatjsons.S(one))
 	})
 }
@@ -158,8 +179,14 @@ func TestQx(t *testing.T) {
 	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
-	require.NoError(t, db.Save(&Example{Name: "abc", Type: "xyz"}).Error)
-	require.NoError(t, db.Save(&Example{Name: "aaa", Type: "xxx"}).Error)
+	require.NoError(t, db.Save(&Example{
+		Name: "abc",
+		Type: "xyz",
+	}).Error)
+	require.NoError(t, db.Save(&Example{
+		Name: "aaa",
+		Type: "xxx",
+	}).Error)
 
 	t.Run("case-1", func(t *testing.T) {
 		var one Example
@@ -169,15 +196,16 @@ func TestQx(t *testing.T) {
 	})
 	t.Run("case-2", func(t *testing.T) {
 		var res []*Example
-		require.NoError(t, db.Where(Qx(columnName.Eq("abc")).OR(Qx(columnName.Eq("aaa"))).Qx2()).Find(&res).Error)
-		require.Contains(t, []string{"abc", "aaa"}, res[0].Name)
-		require.Contains(t, []string{"abc", "aaa"}, res[1].Name)
+		require.NoError(t, db.Where(Qx(columnName.Eq("abc")).OR(Qx(columnName.Eq("aaa"))).Qx2()).Order(columnName.Asc()).Find(&res).Error)
+		require.Len(t, res, 2)
+		require.Equal(t, "aaa", res[0].Name)
+		require.Equal(t, "abc", res[1].Name)
 		t.Log(neatjsons.S(res))
 	})
 	t.Run("case-3", func(t *testing.T) {
 		var one Example
 		require.NoError(t, db.Where(Qx(columnName.Eq("abc")).NOT().Qx1()).First(&one).Error)
-		require.NotEqual(t, "abc", one.Name)
+		require.Equal(t, "aaa", one.Name)
 		t.Log(neatjsons.S(one))
 	})
 }
@@ -195,8 +223,14 @@ func TestQxConjunction_Between(t *testing.T) {
 
 	tests.NewDBRun(t, func(db *gorm.DB) {
 		require.NoError(t, db.AutoMigrate(&Example{}))
-		require.NoError(t, db.Save(&Example{Name: "abc", Type: "xyz"}).Error)
-		require.NoError(t, db.Save(&Example{Name: "aaa", Type: "xxx"}).Error)
+		require.NoError(t, db.Save(&Example{
+			Name: "abc",
+			Type: "xyz",
+		}).Error)
+		require.NoError(t, db.Save(&Example{
+			Name: "aaa",
+			Type: "xxx",
+		}).Error)
 
 		var one Example
 		require.NoError(t, db.Where(Qx(columnName.BetweenAND("aba", "abd")).

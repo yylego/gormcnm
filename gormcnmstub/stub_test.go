@@ -1,7 +1,7 @@
 //go:build !sure_generate
 
 // Package gormcnmstub_test validates stub implementation with integration tests
-// Auto verifies stub wrapping functions with actual GORM database operations
+// Verifies stub wrapping functions against a GORM database
 // Tests examine condition logic, select statements, and column operations
 //
 // gormcnmstub_test 包通过集成测试验证存根实现
@@ -39,8 +39,16 @@ func TestWhere(t *testing.T) {
 	defer rese.F0(rese.P1(db.DB()).Close)
 
 	done.Done(db.AutoMigrate(&Example{}))
-	done.Done(db.Save(&Example{Name: "abc", Type: "xyz", Rank: 123}).Error)
-	done.Done(db.Save(&Example{Name: "aaa", Type: "xxx", Rank: 456}).Error)
+	done.Done(db.Save(&Example{
+		Name: "abc",
+		Type: "xyz",
+		Rank: 123,
+	}).Error)
+	done.Done(db.Save(&Example{
+		Name: "aaa",
+		Type: "xxx",
+		Rank: 456,
+	}).Error)
 
 	t.Run("case-1", func(t *testing.T) {
 		result := db.Model(&Example{}).Where(
@@ -58,26 +66,23 @@ func TestWhere(t *testing.T) {
 
 	t.Run("case-2", func(t *testing.T) {
 		stmt := db.Model(&Example{})
-		stmt = gormcnmstub.Where(stmt, gormcnmstub.Qx(columnName.Eq("aaa")).
-			AND(
-				gormcnmstub.Qx(columnType.Eq("xxx")),
-				gormcnmstub.Qx(columnRank.Eq(456)),
-			).
-			OR1(columnName.Eq("abc")),
-		)
+		qx := gormcnmstub.Qx(columnName.Eq("aaa")).
+			AND(gormcnmstub.Qx(columnType.Eq("xxx")), gormcnmstub.Qx(columnRank.Eq(456))).
+			OR1(columnName.Eq("abc"))
+		stmt = gormcnmstub.Where(stmt, qx)
 		var results []*Example
-		require.NoError(t, stmt.Find(&results).Error)
+		require.NoError(t, stmt.Order(columnName.Asc()).Find(&results).Error)
+		require.Len(t, results, 2)
+		require.Equal(t, "aaa", results[0].Name)
+		require.Equal(t, "abc", results[1].Name)
 		t.Log(neatjsons.S(results))
 	})
 
 	t.Run("case-3", func(t *testing.T) {
 		stmt := db.Model(&Example{})
-		stmt = gormcnmstub.Where(stmt, gormcnmstub.Qx(columnName.Eq("aaa")).
-			AND(
-				gormcnmstub.Qx(columnType.Eq("xxx")),
-				gormcnmstub.Qx(columnRank.Eq(456)),
-			),
-		)
+		qx := gormcnmstub.Qx(columnName.Eq("aaa")).
+			AND(gormcnmstub.Qx(columnType.Eq("xxx")), gormcnmstub.Qx(columnRank.Eq(456)))
+		stmt = gormcnmstub.Where(stmt, qx)
 		result := gormcnmstub.UpdateColumns(stmt, gormcnmstub.NewKw().Kw(columnRank.Kv(100)).Kw(columnType.Kv("uvw")))
 		require.NoError(t, result.Error)
 		require.Equal(t, int64(1), result.RowsAffected)
@@ -111,8 +116,16 @@ func TestMerge(t *testing.T) {
 	defer rese.F0(rese.P1(db.DB()).Close)
 
 	done.Done(db.AutoMigrate(&Example{}))
-	done.Done(db.Save(&Example{Name: "abc", Type: "xyz", Rank: 123}).Error)
-	done.Done(db.Save(&Example{Name: "aaa", Type: "xxx", Rank: 456}).Error)
+	done.Done(db.Save(&Example{
+		Name: "abc",
+		Type: "xyz",
+		Rank: 123,
+	}).Error)
+	done.Done(db.Save(&Example{
+		Name: "aaa",
+		Type: "xxx",
+		Rank: 456,
+	}).Error)
 
 	type resType struct {
 		Who string
@@ -180,8 +193,16 @@ func TestCount(t *testing.T) {
 
 	tests.NewDBRun(t, func(db *gorm.DB) {
 		done.Done(db.AutoMigrate(&Example{}))
-		done.Done(db.Save(&Example{Name: "abc", Type: "xyz", Rank: 123}).Error)
-		done.Done(db.Save(&Example{Name: "aaa", Type: "xxx", Rank: 456}).Error)
+		done.Done(db.Save(&Example{
+			Name: "abc",
+			Type: "xyz",
+			Rank: 123,
+		}).Error)
+		done.Done(db.Save(&Example{
+			Name: "aaa",
+			Type: "xxx",
+			Rank: 456,
+		}).Error)
 
 		type resType struct {
 			Cnt int64
@@ -209,8 +230,16 @@ func TestCountCaseWhen(t *testing.T) {
 	defer rese.F0(rese.P1(db.DB()).Close)
 
 	done.Done(db.AutoMigrate(&Example{}))
-	done.Done(db.Save(&Example{Name: "abc", Type: "xyz", Rank: 123}).Error)
-	done.Done(db.Save(&Example{Name: "aaa", Type: "xxx", Rank: 456}).Error)
+	done.Done(db.Save(&Example{
+		Name: "abc",
+		Type: "xyz",
+		Rank: 123,
+	}).Error)
+	done.Done(db.Save(&Example{
+		Name: "aaa",
+		Type: "xxx",
+		Rank: 456,
+	}).Error)
 
 	type resType struct {
 		Cnt int64

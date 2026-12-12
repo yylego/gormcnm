@@ -1,6 +1,6 @@
 // Package gormcnm tests validate core column operations including math expressions and aggregates
 // Auto verifies ExprAdd, ExprSub, ExprMul, ExprDiv, ExprConcat, ExprReplace operations
-// Tests cover basic expressions, aggregation functions, and column method operations
+// Tests check basic expressions, aggregation functions, and column method operations
 //
 // gormcnm 测试包验证核心列操作，包括数学表达式和聚合函数
 // 自动验证 ExprAdd、ExprSub、ExprMul、ExprDiv、ExprConcat、ExprReplace 操作
@@ -80,8 +80,14 @@ func TestColumnName_Count(t *testing.T) {
 	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
-	require.NoError(t, db.Save(&Example{Name: "abc", Type: "xyz"}).Error)
-	require.NoError(t, db.Save(&Example{Name: "aaa", Type: "xxx"}).Error)
+	require.NoError(t, db.Save(&Example{
+		Name: "abc",
+		Type: "xyz",
+	}).Error)
+	require.NoError(t, db.Save(&Example{
+		Name: "aaa",
+		Type: "xxx",
+	}).Error)
 
 	t.Run("case-1", func(t *testing.T) {
 		var value int
@@ -100,7 +106,7 @@ func TestColumnName_Count(t *testing.T) {
 	})
 }
 
-func TestColumnName_ExprOperations(t *testing.T) {
+func TestColumnName_ArithmeticUpdates(t *testing.T) {
 	type Example struct {
 		ID     uint    `gorm:"primary_key"`
 		Price  float64 `gorm:"column:price"`
@@ -124,13 +130,13 @@ func TestColumnName_ExprOperations(t *testing.T) {
 		Title:  "Product",
 	}).Error)
 
-	// Test ExprAdd and ExprMul with UpdateColumns
+	// Addition and multiplication through UpdateColumns
 	t.Run("case-1", func(t *testing.T) {
 		updateMap := map[string]any{}
-		key1, expr1 := columnPrice.KeAdd(10.0) // price = price + 10
-		key2, expr2 := columnAmount.KeMul(2)   // quantity = quantity * 2
-		updateMap[key1] = expr1
-		updateMap[key2] = expr2
+		name1, expression1 := columnPrice.KeAdd(10.0) // price = price + 10
+		name2, expression2 := columnAmount.KeMul(2)   // amount = amount * 2
+		updateMap[name1] = expression1
+		updateMap[name2] = expression2
 
 		result := db.Model(&Example{}).Where("id = ?", 1).UpdateColumns(updateMap)
 		require.NoError(t, result.Error)
@@ -143,13 +149,13 @@ func TestColumnName_ExprOperations(t *testing.T) {
 		t.Log("updated result:", neatjsons.S(updated))
 	})
 
-	// Test ExprSub and ExprDiv
+	// Subtraction and division through UpdateColumns
 	t.Run("case-2", func(t *testing.T) {
 		updateMap := map[string]any{}
-		key1, expr1 := columnPrice.KeSub(10.0) // price = price - 10
-		key2, expr2 := columnAmount.KeDiv(4)   // quantity = quantity / 4
-		updateMap[key1] = expr1
-		updateMap[key2] = expr2
+		name1, expression1 := columnPrice.KeSub(10.0) // price = price - 10
+		name2, expression2 := columnAmount.KeDiv(4)   // amount = amount / 4
+		updateMap[name1] = expression1
+		updateMap[name2] = expression2
 
 		result := db.Model(&Example{}).Where("id = ?", 1).UpdateColumns(updateMap)
 		require.NoError(t, result.Error)
@@ -163,7 +169,7 @@ func TestColumnName_ExprOperations(t *testing.T) {
 	})
 }
 
-func TestColumnName_StringExprOperations(t *testing.T) {
+func TestColumnName_ConcatReplaceUpdates(t *testing.T) {
 	type Example struct {
 		ID      uint   `gorm:"primary_key"`
 		Title   string `gorm:"column:title"`
@@ -185,11 +191,11 @@ func TestColumnName_StringExprOperations(t *testing.T) {
 		Mailbox: "alice@old-campus.edu",
 	}).Error)
 
-	// Test ExprConcat
+	// Append text to the column
 	t.Run("case-1", func(t *testing.T) {
 		updateMap := map[string]any{}
-		key1, expr1 := columnTitle.KeConcat(" [Hot]") // title = CONCAT(title, ' [Hot]')
-		updateMap[key1] = expr1
+		name1, expression1 := columnTitle.KeConcat(" [Hot]") // title = CONCAT(title, ' [Hot]')
+		updateMap[name1] = expression1
 
 		result := db.Model(&Example{}).Where("id = ?", 1).UpdateColumns(updateMap)
 		require.NoError(t, result.Error)
@@ -201,7 +207,7 @@ func TestColumnName_StringExprOperations(t *testing.T) {
 		t.Log("updated result:", neatjsons.S(updated))
 	})
 
-	// Test ExprReplace
+	// Replace text inside the column
 	t.Run("case-2", func(t *testing.T) {
 		updateMap := map[string]any{}
 		name1, expression1 := columnMailbox.KeReplace("@old-campus.edu", "@new-campus.edu") // mailbox = REPLACE(mailbox, '@old-campus.edu', '@new-campus.edu')
@@ -231,9 +237,21 @@ func TestColumnName_AggregateOperations(t *testing.T) {
 	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
-	require.NoError(t, db.Create(&Example{ID: 1, Name: "a", Score: 80}).Error)
-	require.NoError(t, db.Create(&Example{ID: 2, Name: "b", Score: 90}).Error)
-	require.NoError(t, db.Create(&Example{ID: 3, Name: "c", Score: 100}).Error)
+	require.NoError(t, db.Create(&Example{
+		ID:    1,
+		Name:  "a",
+		Score: 80,
+	}).Error)
+	require.NoError(t, db.Create(&Example{
+		ID:    2,
+		Name:  "b",
+		Score: 90,
+	}).Error)
+	require.NoError(t, db.Create(&Example{
+		ID:    3,
+		Name:  "c",
+		Score: 100,
+	}).Error)
 
 	t.Run("Sum", func(t *testing.T) {
 		type resType struct {
@@ -309,7 +327,16 @@ func TestColumnName_CountDistinct(t *testing.T) {
 	// Three rows with two distinct grades, so COUNT and COUNT(DISTINCT) give different results
 	// 三行数据只有两个不同的年级，COUNT 和 COUNT(DISTINCT) 结果不同
 	require.NoError(t, db.AutoMigrate(&Example{}))
-	require.NoError(t, db.Create([]*Example{{ID: 1, Grade: "grade-1"}, {ID: 2, Grade: "grade-1"}, {ID: 3, Grade: "grade-2"}}).Error)
+	require.NoError(t, db.Create([]*Example{{
+		ID:    1,
+		Grade: "grade-1",
+	}, {
+		ID:    2,
+		Grade: "grade-1",
+	}, {
+		ID:    3,
+		Grade: "grade-2",
+	}}).Error)
 
 	var count, distinct int64
 	require.NoError(t, db.Model(&Example{}).Select(columnGrade.Count()).Scan(&count).Error)
@@ -334,10 +361,26 @@ func TestColumnName_AscDesc(t *testing.T) {
 	db := tests.NewMemDB(t)
 	require.NoError(t, db.AutoMigrate(&Example{}))
 	require.NoError(t, db.Create([]*Example{
-		{ID: 1, Group: "b", Score: 70},
-		{ID: 2, Group: "a", Score: 90},
-		{ID: 3, Group: "b", Score: 90},
-		{ID: 4, Group: "a", Score: 60},
+		{
+			ID:    1,
+			Group: "b",
+			Score: 70,
+		},
+		{
+			ID:    2,
+			Group: "a",
+			Score: 90,
+		},
+		{
+			ID:    3,
+			Group: "b",
+			Score: 90,
+		},
+		{
+			ID:    4,
+			Group: "a",
+			Score: 60,
+		},
 	}).Error)
 
 	var rows []*Example
@@ -349,15 +392,15 @@ func TestColumnName_AscDesc(t *testing.T) {
 	require.Equal(t, []int{2, 4, 3, 1}, ids)
 
 	// Expressions pass through without quoting, same as Ob
-	// 表达式原样传入、不加引号，与 Ob 一致
+	// 传入表达式时保持原样、不加引号，与 Ob 一致
 	expression := ColumnName[int]("score % 7")
 	stmt := db.ToSQL(func(tx *gorm.DB) *gorm.DB {
 		return tx.Model(&Example{}).Order(expression.Desc()).Find(&rows)
 	})
-	require.Contains(t, stmt, "ORDER BY score % 7 DESC")
+	require.Equal(t, "SELECT * FROM `examples` ORDER BY score % 7 DESC", stmt)
 }
 
-func TestColumnName_Expr(t *testing.T) {
+func TestColumnName_ExpressionSQL(t *testing.T) {
 	const columnAmount = ColumnName[int]("amount")
 	const columnTitle = ColumnName[string]("title")
 

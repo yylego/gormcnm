@@ -1,6 +1,6 @@
-// Package gormcnm tests validate conjunction operations for complex WHERE clauses
-// Auto verifies QsConjunction functionality with AND, OR, NOT logical operators
-// Tests cover basic conjunctions, nested conditions, and SQL statement composition
+// Package gormcnm tests validate conjunctions in complex WHERE clauses
+// Verifies QsConjunction with AND, OR, NOT conditions
+// Checks basic conjunctions, nested conditions, and SQL statement composition
 //
 // gormcnm 测试包验证查询语句连接词操作，用于复杂的 WHERE 子句
 // 自动验证 QsConjunction 功能，包含 AND、OR、NOT 逻辑运算符
@@ -32,8 +32,14 @@ func TestQsConjunction_AND(t *testing.T) {
 	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
-	require.NoError(t, db.Save(&Example{Name: "abc", Type: "xyz"}).Error)
-	require.NoError(t, db.Save(&Example{Name: "aaa", Type: "xxx"}).Error)
+	require.NoError(t, db.Save(&Example{
+		Name: "abc",
+		Type: "xyz",
+	}).Error)
+	require.NoError(t, db.Save(&Example{
+		Name: "aaa",
+		Type: "xxx",
+	}).Error)
 
 	t.Run("case-1", func(t *testing.T) {
 		var one Example
@@ -44,25 +50,21 @@ func TestQsConjunction_AND(t *testing.T) {
 
 	t.Run("case-2", func(t *testing.T) {
 		var res []*Example
-		require.NoError(t, db.Where(
-			columnName.Qc("=?").
-				OR(
-					columnName.Qc("=?"),
-					columnName.Qc("=?"),
-				).
-				AND(
-					columnName.Qc("IS NOT NULL"),
-					columnType.Qc("IS NOT NULL"),
-				).Qs(), "abc", "aaa", "bbb").Find(&res).Error)
-		require.Contains(t, []string{"abc", "aaa"}, res[0].Name)
-		require.Contains(t, []string{"abc", "aaa"}, res[1].Name)
+		stmt := columnName.Qc("=?").
+			OR(columnName.Qc("=?"), columnName.Qc("=?")).
+			AND(columnName.Qc("IS NOT NULL"), columnType.Qc("IS NOT NULL")).
+			Qs()
+		require.NoError(t, db.Where(stmt, "abc", "aaa", "bbb").Order(columnName.Asc()).Find(&res).Error)
+		require.Len(t, res, 2)
+		require.Equal(t, "aaa", res[0].Name)
+		require.Equal(t, "abc", res[1].Name)
 		t.Log(neatjsons.S(res))
 	})
 
 	t.Run("case-3", func(t *testing.T) {
 		var one Example
 		require.NoError(t, db.Where(columnName.Qc("=?").NOT().Qs(), "abc").First(&one).Error)
-		require.NotEqual(t, "abc", one.Name)
+		require.Equal(t, "aaa", one.Name)
 		t.Log(neatjsons.S(one))
 	})
 }
@@ -80,8 +82,14 @@ func TestQsConjunction_AND_2(t *testing.T) {
 
 	tests.NewDBRun(t, func(db *gorm.DB) {
 		require.NoError(t, db.AutoMigrate(&Example{}))
-		require.NoError(t, db.Save(&Example{Name: "abc", Type: "xyz"}).Error)
-		require.NoError(t, db.Save(&Example{Name: "aaa", Type: "xxx"}).Error)
+		require.NoError(t, db.Save(&Example{
+			Name: "abc",
+			Type: "xyz",
+		}).Error)
+		require.NoError(t, db.Save(&Example{
+			Name: "aaa",
+			Type: "xxx",
+		}).Error)
 
 		{
 			var one Example

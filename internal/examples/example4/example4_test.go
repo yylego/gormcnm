@@ -24,13 +24,31 @@ func TestExample(t *testing.T) {
 		done.Done(db.AutoMigrate(&Student{}, &Score{}))
 
 		students := []Student{
-			{ID: 1, Name: "Alice"},
-			{ID: 2, Name: "Bob"},
+			{
+				ID:   1,
+				Name: "Alice",
+			},
+			{
+				ID:   2,
+				Name: "Bob",
+			},
 		}
 		scores := []Score{
-			{ID: 1, StudentID: 1, Points: 85},
-			{ID: 2, StudentID: 1, Points: 92},
-			{ID: 3, StudentID: 2, Points: 78},
+			{
+				ID:        1,
+				StudentID: 1,
+				Points:    85,
+			},
+			{
+				ID:        2,
+				StudentID: 1,
+				Points:    92,
+			},
+			{
+				ID:        3,
+				StudentID: 2,
+				Points:    78,
+			},
 		}
 		done.Done(db.Create(&students).Error)
 		done.Done(db.Create(&scores).Error)

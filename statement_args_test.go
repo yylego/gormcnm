@@ -36,8 +36,14 @@ func Test_statementArgumentsTuple_Qx2(t *testing.T) {
 
 	tests.NewDBRun(t, func(db *gorm.DB) {
 		require.NoError(t, db.AutoMigrate(&Example{}))
-		require.NoError(t, db.Save(&Example{Name: "abc", Rank: 100}).Error)
-		require.NoError(t, db.Save(&Example{Name: "aaa", Rank: 101}).Error)
+		require.NoError(t, db.Save(&Example{
+			Name: "abc",
+			Rank: 100,
+		}).Error)
+		require.NoError(t, db.Save(&Example{
+			Name: "aaa",
+			Rank: 101,
+		}).Error)
 
 		stmtItem := newStatementArgumentsTuple(columnName.Name()+"=?"+" AND "+columnRank.Name()+"=?", []any{"abc", 100})
 		stmt, arg1, arg2 := stmtItem.Qx2()
@@ -71,15 +77,15 @@ func Test_statementArgumentsTuple_QxN(t *testing.T) {
 	}
 
 	require.Equal(t, "stmt", newTuple(0).Qx0())
-	require.Equal(t, join("stmt", 0, 1, 2, 3), join(newTuple(4).Qx4()))
-	require.Equal(t, join("stmt", 0, 1, 2, 3, 4), join(newTuple(5).Qx5()))
-	require.Equal(t, join("stmt", 0, 1, 2, 3, 4, 5), join(newTuple(6).Qx6()))
-	require.Equal(t, join("stmt", 0, 1, 2, 3, 4, 5, 6), join(newTuple(7).Qx7()))
-	require.Equal(t, join("stmt", 0, 1, 2, 3, 4, 5, 6, 7), join(newTuple(8).Qx8()))
-	require.Equal(t, join("stmt", 0, 1, 2, 3, 4, 5, 6, 7, 8), join(newTuple(9).Qx9()))
-	require.Equal(t, join("stmt", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9), join(newTuple(10).Qx10()))
-	require.Equal(t, join("stmt", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10), join(newTuple(11).Qx11()))
-	require.Equal(t, join("stmt", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11), join(newTuple(12).Qx12()))
+	require.Equal(t, []any{"stmt", 0, 1, 2, 3}, join(newTuple(4).Qx4()))
+	require.Equal(t, []any{"stmt", 0, 1, 2, 3, 4}, join(newTuple(5).Qx5()))
+	require.Equal(t, []any{"stmt", 0, 1, 2, 3, 4, 5}, join(newTuple(6).Qx6()))
+	require.Equal(t, []any{"stmt", 0, 1, 2, 3, 4, 5, 6}, join(newTuple(7).Qx7()))
+	require.Equal(t, []any{"stmt", 0, 1, 2, 3, 4, 5, 6, 7}, join(newTuple(8).Qx8()))
+	require.Equal(t, []any{"stmt", 0, 1, 2, 3, 4, 5, 6, 7, 8}, join(newTuple(9).Qx9()))
+	require.Equal(t, []any{"stmt", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9}, join(newTuple(10).Qx10()))
+	require.Equal(t, []any{"stmt", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10}, join(newTuple(11).Qx11()))
+	require.Equal(t, []any{"stmt", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}, join(newTuple(12).Qx12()))
 }
 
 func Test_statementArgumentsTuple_Value(t *testing.T) {

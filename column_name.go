@@ -13,10 +13,10 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-// SafeCnm returns a safe column name, enclosing it in backticks.
-// SafeCnm 返回一个安全的列名，将其用反引号括起来。
-// If the column name conflicts with a SQL keyword (e.g., "create"), enclosing it in backticks ensures correct execution.
-// 如果列名与 SQL 关键字（例如 "create"）冲突，使用反引号将其括起来，确保正确执行。
+// SafeCnm surrounds a single column name with the supplied quote bytes. It leaves the contents intact.
+// SafeCnm 使用给定的引号字节包围列名，不转义列名内容。
+// Quote the table name and the column name one at a time, using the quotes the SQL dialect accepts.
+// 表名和列名分别加引号，引号按相应 SQL 方言选用。
 // Usage example: db.Select("`type`").Find(&one) demonstrates the standard pattern.
 // 使用示例：db.Select("`type`").Find(&one) 展示了标准使用模式。
 func (columnName ColumnName[TYPE]) SafeCnm(quote string) ColumnName[TYPE] {
@@ -54,7 +54,7 @@ func (columnName ColumnName[TYPE]) ExprMul(v TYPE) clause.Expr {
 	return gorm.Expr(string(columnName)+" * ?", v)
 }
 
-// ExprDiv creates a GORM expression to divide the column by a value.
+// ExprDiv creates a GORM expression that computes column / v.
 // ExprDiv: 创建一个 GORM 表达式，将列除以一个值。
 func (columnName ColumnName[TYPE]) ExprDiv(v TYPE) clause.Expr {
 	return gorm.Expr(string(columnName)+" / ?", v)
@@ -72,7 +72,7 @@ func (columnName ColumnName[TYPE]) ExprReplace(oldValue, newValue TYPE) clause.E
 	return gorm.Expr("REPLACE("+string(columnName)+", ?, ?)", oldValue, newValue)
 }
 
-// Ob creates an ordering clause with the specified direction (ASC or DESC) when using this column.
+// Ob creates an ordering clause using this column and the supplied direction, such as ASC/DESC.
 // Ob: 创建一个带有指定方向（ASC 或 DESC）的 ORDER BY 子句。
 func (columnName ColumnName[TYPE]) Ob(direction string) Ordering {
 	return Ordering(string(columnName) + " " + direction)
@@ -81,17 +81,28 @@ func (columnName ColumnName[TYPE]) Ob(direction string) Ordering {
 // Asc creates an ascending ORDER BY column as a GORM clause, used as db.Order(cls.Name.Asc()).
 // The column name is passed as-is (Raw), matching Ob, so expressions and table-qualified names remain intact.
 // Asc: 创建 GORM 识别的升序排序子句，用法 db.Order(cls.Name.Asc())。
-// 列名原样传入（Raw），与 Ob 一致，表达式和带表名的列名都不会被改写。
+// 传入的列名保持原样（Raw），与 Ob 一致，表达式和带表名的列名都不会被改写。
 func (columnName ColumnName[TYPE]) Asc() clause.OrderByColumn {
-	return clause.OrderByColumn{Column: clause.Column{Name: string(columnName), Raw: true}}
+	return clause.OrderByColumn{
+		Column: clause.Column{
+			Name: string(columnName),
+			Raw:  true,
+		},
+	}
 }
 
 // Desc creates a descending ORDER BY column as a GORM clause, used as db.Order(cls.Name.Desc()).
 // The column name is passed as-is (Raw), matching Ob, so expressions and table-qualified names remain intact.
 // Desc: 创建 GORM 识别的降序排序子句，用法 db.Order(cls.Name.Desc())。
-// 列名原样传入（Raw），与 Ob 一致，表达式和带表名的列名都不会被改写。
+// 传入的列名保持原样（Raw），与 Ob 一致，表达式和带表名的列名都不会被改写。
 func (columnName ColumnName[TYPE]) Desc() clause.OrderByColumn {
-	return clause.OrderByColumn{Column: clause.Column{Name: string(columnName), Raw: true}, Desc: true}
+	return clause.OrderByColumn{
+		Column: clause.Column{
+			Name: string(columnName),
+			Raw:  true,
+		},
+		Desc: true,
+	}
 }
 
 // Qc creates a condition when using the provided op (e.g., '=', '>', etc.) with this column.
@@ -142,7 +153,7 @@ func (columnName ColumnName[TYPE]) ColumnKeyAndValue(x TYPE) (string, TYPE) {
 	return columnName.Kv(x)
 }
 
-// KeExp extends Kv by returning a column-expression mapping, works with GORM's Update function with expressions.
+// KeExp extends Kv to return a column-expression mapping accepted in GORM's Update function.
 // KeExp: 扩展 Kv，返回键表达式对，适用于 GORM 的 Update 函数，支持表达式。
 func (columnName ColumnName[TYPE]) KeExp(x clause.Expr) (string, clause.Expr) {
 	return string(columnName), x
@@ -206,13 +217,13 @@ func (columnName ColumnName[TYPE]) KeSub(x TYPE) (string, clause.Expr) {
 	return columnName.KeExp(columnName.ExprSub(x))
 }
 
-// KeMul is used in updates where a field is multiplied by a value (e.g., scaling a value).
+// KeMul produces an update expression that multiplies the field and x, such as a scale adjustment.
 // KeMul: 用于更新字段时，将字段乘以一个值（例如缩放一个值）。
 func (columnName ColumnName[TYPE]) KeMul(x TYPE) (string, clause.Expr) {
 	return columnName.KeExp(columnName.ExprMul(x))
 }
 
-// KeDiv is used in updates where a field is divided by a value (e.g., splitting a value).
+// KeDiv produces an update expression that computes field / x.
 // KeDiv: 用于更新字段时，将字段除以一个值（例如分割一个值）。
 func (columnName ColumnName[TYPE]) KeDiv(x TYPE) (string, clause.Expr) {
 	return columnName.KeExp(columnName.ExprDiv(x))
@@ -239,7 +250,7 @@ func (columnName ColumnName[TYPE]) Count() string {
 // CountAs creates a COUNT statement with an AS alias, used when scanning into a struct field.
 // CountAs: 创建带 AS 别名的 COUNT 查询，扫描到结构体字段时使用。
 func (columnName ColumnName[TYPE]) CountAs(alias string) string {
-	return utils.ApplyAliasToColumn(columnName.Count(), alias)
+	return utils.AppendAliasToColumn(columnName.Count(), alias)
 }
 
 // CountDistinct creates a COUNT DISTINCT queries statement on the given column, skipping NULL values in the count.
@@ -251,7 +262,7 @@ func (columnName ColumnName[TYPE]) CountDistinct() string {
 // CountDistinctAs creates a COUNT DISTINCT statement with an AS alias, used when scanning into a struct field.
 // CountDistinctAs: 创建带 AS 别名的 COUNT DISTINCT 查询，扫描到结构体字段时使用。
 func (columnName ColumnName[TYPE]) CountDistinctAs(alias string) string {
-	return utils.ApplyAliasToColumn(columnName.CountDistinct(), alias)
+	return utils.AppendAliasToColumn(columnName.CountDistinct(), alias)
 }
 
 // Sum creates a SUM aggregate statement on the column.
@@ -263,7 +274,7 @@ func (columnName ColumnName[TYPE]) Sum() string {
 // SumAs creates a SUM statement with an AS alias, used when scanning into a struct field.
 // SumAs: 创建带 AS 别名的 SUM 查询，扫描到结构体字段时使用。
 func (columnName ColumnName[TYPE]) SumAs(alias string) string {
-	return utils.ApplyAliasToColumn(columnName.Sum(), alias)
+	return utils.AppendAliasToColumn(columnName.Sum(), alias)
 }
 
 // Avg creates an AVG aggregate statement on the column.
@@ -275,7 +286,7 @@ func (columnName ColumnName[TYPE]) Avg() string {
 // AvgAs creates an AVG statement with an AS alias, used when scanning into a struct field.
 // AvgAs: 创建带 AS 别名的 AVG 查询，扫描到结构体字段时使用。
 func (columnName ColumnName[TYPE]) AvgAs(alias string) string {
-	return utils.ApplyAliasToColumn(columnName.Avg(), alias)
+	return utils.AppendAliasToColumn(columnName.Avg(), alias)
 }
 
 // Max creates a MAX aggregate statement on the column.
@@ -287,7 +298,7 @@ func (columnName ColumnName[TYPE]) Max() string {
 // MaxAs creates a MAX statement with an AS alias, used when scanning into a struct field.
 // MaxAs: 创建带 AS 别名的 MAX 查询，扫描到结构体字段时使用。
 func (columnName ColumnName[TYPE]) MaxAs(alias string) string {
-	return utils.ApplyAliasToColumn(columnName.Max(), alias)
+	return utils.AppendAliasToColumn(columnName.Max(), alias)
 }
 
 // Min creates a MIN aggregate statement on the column.
@@ -299,5 +310,5 @@ func (columnName ColumnName[TYPE]) Min() string {
 // MinAs creates a MIN statement with an AS alias, used when scanning into a struct field.
 // MinAs: 创建带 AS 别名的 MIN 查询，扫描到结构体字段时使用。
 func (columnName ColumnName[TYPE]) MinAs(alias string) string {
-	return utils.ApplyAliasToColumn(columnName.Min(), alias)
+	return utils.AppendAliasToColumn(columnName.Min(), alias)
 }

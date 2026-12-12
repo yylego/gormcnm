@@ -24,7 +24,7 @@ func (ob Ordering) Ob(next Ordering) Ordering {
 // This is an unavoidable limitation due to GORM's handling of the Order field logic.
 // 这是由于 GORM 对 Order 字段逻辑的处理所造成的无法避免的限制。
 // Developers might forget to convert this to a string before passing it to GORM, so it is important to do this step.
-// 开发者可能会忘记在传递给 GORM 之前将其转换为字符串，因此需要记住这一点。
+// 开发者可能会忘记先将其转换为字符串再传递给 GORM，因此需要记住这一点。
 // There is no elegant solution to this limitation now, but it should work fine in most cases.
 // 现在没有优雅的解决方案，但在大多数情况下应该没有问题。
 func (ob Ordering) Ox() string {

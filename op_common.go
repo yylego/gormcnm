@@ -157,7 +157,9 @@ func (op *ColumnOperationClass) ColumnNames(columns ...ColumnNameInterface) []st
 func (op *ColumnOperationClass) ClauseColumns(columns ...ColumnNameInterface) []clause.Column {
 	clauseColumns := make([]clause.Column, 0, len(columns))
 	for _, column := range columns {
-		clauseColumns = append(clauseColumns, clause.Column{Name: column.Name()})
+		clauseColumns = append(clauseColumns, clause.Column{
+			Name: column.Name(),
+		})
 	}
 	return clauseColumns
 }
@@ -195,7 +197,7 @@ func (op *ColumnOperationClass) Count() string {
 // CountAs returns the Count statement with an AS alias, used when scanning into a struct field.
 // CountAs 返回带 AS 别名的 Count 语句，扫描到结构体字段时使用。
 func (op *ColumnOperationClass) CountAs(alias string) string {
-	return utils.ApplyAliasToColumn(op.Count(), alias)
+	return utils.AppendAliasToColumn(op.Count(), alias)
 }
 
 // CountCaseWhen returns a SQL statement that counts the records with a CASE WHEN condition.
@@ -207,7 +209,7 @@ func (op *ColumnOperationClass) CountCaseWhen(condition string) string {
 // CountCaseWhenAs returns the CountCaseWhen statement with an AS alias, used when scanning into a struct field.
 // CountCaseWhenAs 返回带 AS 别名的 CountCaseWhen 语句，扫描到结构体字段时使用。
 func (op *ColumnOperationClass) CountCaseWhenAs(condition string, alias string) string {
-	return utils.ApplyAliasToColumn(op.CountCaseWhen(condition), alias)
+	return utils.AppendAliasToColumn(op.CountCaseWhen(condition), alias)
 }
 
 // CountCaseWhenQxSx returns a SelectStatement with a COUNT CASE WHEN condition applied, using the provided QxConjunction and alias.

@@ -25,14 +25,75 @@ const (
 	columnMeta = gormcnm.ColumnName[datatypes.JSON]("meta")
 )
 
+func TestColumn_RootElements(t *testing.T) {
+	tests.NewDBRun(t, func(db *gorm.DB) {
+		require.NoError(t, db.AutoMigrate(&Product{}))
+		row := Product{
+			Code: "P001",
+			Meta: datatypes.JSON(`[[1,2],3,"abc"]`),
+		}
+		require.NoError(t, db.Create(&row).Error)
+		meta := gormcnmjson.Raw(columnMeta)
+
+		var element int
+		require.NoError(t, db.Model(&row).Select(meta.Get[int]("[1]").Name()).Scan(&element).Error)
+		require.Equal(t, 3, element)
+
+		var length int
+		require.NoError(t, db.Model(&row).Select(meta.Length("[0]").Name()).Scan(&length).Error)
+		require.Equal(t, 2, length)
+
+		var kind string
+		require.NoError(t, db.Model(&row).Select(meta.Type("[2]").Name()).Scan(&kind).Error)
+		require.Equal(t, "text", kind)
+
+		var fragment string
+		require.NoError(t, db.Model(&row).Select(meta.Extract("[0]").Name()).Scan(&fragment).Error)
+		require.Equal(t, "[1,2]", fragment)
+
+		require.NoError(t, db.Model(&row).Update(columnMeta.Name(), meta.Set("[1]", 4)).Error)
+		require.NoError(t, db.Model(&row).Update(columnMeta.Name(), gorm.Expr(meta.Remove("[0]").Name())).Error)
+		require.NoError(t, db.First(&row).Error)
+		require.JSONEq(t, `[4,"abc"]`, string(row.Meta))
+	})
+}
+
+func TestColumn_SetBoolean(t *testing.T) {
+	tests.NewDBRun(t, func(db *gorm.DB) {
+		require.NoError(t, db.AutoMigrate(&Product{}))
+		row := Product{
+			Code: "P001",
+			Meta: datatypes.JSON(`{}`),
+		}
+		require.NoError(t, db.Create(&row).Error)
+		meta := gormcnmjson.Raw(columnMeta)
+		type Enabled bool
+		require.NoError(t, db.Model(&row).Update(columnMeta.Name(), meta.Set("enabled", Enabled(true))).Error)
+		require.NoError(t, db.First(&row).Error)
+		require.JSONEq(t, `{"enabled":true}`, string(row.Meta))
+	})
+}
+
 func TestColumn_Get(t *testing.T) {
 	tests.NewDBRun(t, func(db *gorm.DB) {
 		must.Done(db.AutoMigrate(&Product{}))
 
 		products := []Product{
-			{Code: "P001", Name: "iPhone", Meta: datatypes.JSON([]byte(`{"brand":"Apple","price":999}`))},
-			{Code: "P002", Name: "Mate60", Meta: datatypes.JSON([]byte(`{"brand":"HuaWei","price":899}`))},
-			{Code: "P003", Name: "Mi14", Meta: datatypes.JSON([]byte(`{"brand":"XiaoMi","price":799}`))},
+			{
+				Code: "P001",
+				Name: "iPhone",
+				Meta: datatypes.JSON([]byte(`{"brand":"Apple","price":999}`)),
+			},
+			{
+				Code: "P002",
+				Name: "Mate60",
+				Meta: datatypes.JSON([]byte(`{"brand":"HuaWei","price":899}`)),
+			},
+			{
+				Code: "P003",
+				Name: "Mi14",
+				Meta: datatypes.JSON([]byte(`{"brand":"XiaoMi","price":799}`)),
+			},
 		}
 		must.Done(db.Create(&products).Error)
 
@@ -49,10 +110,26 @@ func TestColumn_Get_Int(t *testing.T) {
 		must.Done(db.AutoMigrate(&Product{}))
 
 		products := []Product{
-			{Code: "P001", Name: "iPhone", Meta: datatypes.JSON([]byte(`{"brand":"Apple","price":999}`))},
-			{Code: "P002", Name: "MacBook", Meta: datatypes.JSON([]byte(`{"brand":"Apple","price":1999}`))},
-			{Code: "P003", Name: "Mate60", Meta: datatypes.JSON([]byte(`{"brand":"HuaWei","price":699}`))},
-			{Code: "P004", Name: "Mi14", Meta: datatypes.JSON([]byte(`{"brand":"XiaoMi","price":899}`))},
+			{
+				Code: "P001",
+				Name: "iPhone",
+				Meta: datatypes.JSON([]byte(`{"brand":"Apple","price":999}`)),
+			},
+			{
+				Code: "P002",
+				Name: "MacBook",
+				Meta: datatypes.JSON([]byte(`{"brand":"Apple","price":1999}`)),
+			},
+			{
+				Code: "P003",
+				Name: "Mate60",
+				Meta: datatypes.JSON([]byte(`{"brand":"HuaWei","price":699}`)),
+			},
+			{
+				Code: "P004",
+				Name: "Mi14",
+				Meta: datatypes.JSON([]byte(`{"brand":"XiaoMi","price":899}`)),
+			},
 		}
 		must.Done(db.Create(&products).Error)
 
@@ -64,14 +141,26 @@ func TestColumn_Get_Int(t *testing.T) {
 	})
 }
 
-func TestColumn_Get_FloatAndBool(t *testing.T) {
+func TestColumn_Get_FloatAndBoolean(t *testing.T) {
 	tests.NewDBRun(t, func(db *gorm.DB) {
 		must.Done(db.AutoMigrate(&Product{}))
 
 		products := []Product{
-			{Code: "P001", Name: "iPhone", Meta: datatypes.JSON([]byte(`{"score":4.8,"hot":true}`))},
-			{Code: "P002", Name: "Mate60", Meta: datatypes.JSON([]byte(`{"score":4.5,"hot":false}`))},
-			{Code: "P003", Name: "Mi14", Meta: datatypes.JSON([]byte(`{"score":4.9,"hot":true}`))},
+			{
+				Code: "P001",
+				Name: "iPhone",
+				Meta: datatypes.JSON([]byte(`{"score":4.8,"hot":true}`)),
+			},
+			{
+				Code: "P002",
+				Name: "Mate60",
+				Meta: datatypes.JSON([]byte(`{"score":4.5,"hot":false}`)),
+			},
+			{
+				Code: "P003",
+				Name: "Mi14",
+				Meta: datatypes.JSON([]byte(`{"score":4.9,"hot":true}`)),
+			},
 		}
 		must.Done(db.Create(&products).Error)
 
@@ -91,10 +180,26 @@ func TestColumn_Length(t *testing.T) {
 		must.Done(db.AutoMigrate(&Product{}))
 
 		products := []Product{
-			{Code: "P001", Name: "iPhone", Meta: datatypes.JSON([]byte(`{"tags":["phone","5G","iOS"]}`))},
-			{Code: "P002", Name: "MacBook", Meta: datatypes.JSON([]byte(`{"tags":["laptop","macOS"]}`))},
-			{Code: "P003", Name: "Mate60", Meta: datatypes.JSON([]byte(`{"tags":["phone","5G"]}`))},
-			{Code: "P004", Name: "Mi14", Meta: datatypes.JSON([]byte(`{"tags":["phone"]}`))},
+			{
+				Code: "P001",
+				Name: "iPhone",
+				Meta: datatypes.JSON([]byte(`{"tags":["phone","5G","iOS"]}`)),
+			},
+			{
+				Code: "P002",
+				Name: "MacBook",
+				Meta: datatypes.JSON([]byte(`{"tags":["laptop","macOS"]}`)),
+			},
+			{
+				Code: "P003",
+				Name: "Mate60",
+				Meta: datatypes.JSON([]byte(`{"tags":["phone","5G"]}`)),
+			},
+			{
+				Code: "P004",
+				Name: "Mi14",
+				Meta: datatypes.JSON([]byte(`{"tags":["phone"]}`)),
+			},
 		}
 		must.Done(db.Create(&products).Error)
 
@@ -111,9 +216,21 @@ func TestColumn_Extract(t *testing.T) {
 		must.Done(db.AutoMigrate(&Product{}))
 
 		products := []Product{
-			{Code: "P001", Name: "iPhone", Meta: datatypes.JSON([]byte(`{"specs":{"storage":"128GB","chip":"A17"}}`))},
-			{Code: "P002", Name: "Mate60", Meta: datatypes.JSON([]byte(`{"specs":{"storage":"256GB","chip":"Kirin"}}`))},
-			{Code: "P003", Name: "Mi14", Meta: datatypes.JSON([]byte(`{"specs":{"storage":"512GB","chip":"Snapdragon"}}`))},
+			{
+				Code: "P001",
+				Name: "iPhone",
+				Meta: datatypes.JSON([]byte(`{"specs":{"storage":"128GB","chip":"A17"}}`)),
+			},
+			{
+				Code: "P002",
+				Name: "Mate60",
+				Meta: datatypes.JSON([]byte(`{"specs":{"storage":"256GB","chip":"Kirin"}}`)),
+			},
+			{
+				Code: "P003",
+				Name: "Mi14",
+				Meta: datatypes.JSON([]byte(`{"specs":{"storage":"512GB","chip":"Snapdragon"}}`)),
+			},
 		}
 		must.Done(db.Create(&products).Error)
 
@@ -136,13 +253,25 @@ func TestColumn_As(t *testing.T) {
 		must.Done(db.AutoMigrate(&Product{}))
 
 		products := []Product{
-			{Code: "P001", Name: "iPhone", Meta: datatypes.JSON([]byte(`{"specs":{"chip":"A17"}}`))},
-			{Code: "P002", Name: "Mate60", Meta: datatypes.JSON([]byte(`{"specs":{"chip":"Kirin"}}`))},
+			{
+				Code: "P001",
+				Name: "iPhone",
+				Meta: datatypes.JSON([]byte(`{"specs":{"chip":"A17"}}`)),
+			},
+			{
+				Code: "P002",
+				Name: "Mate60",
+				Meta: datatypes.JSON([]byte(`{"specs":{"chip":"Kirin"}}`)),
+			},
 		}
 		must.Done(db.Create(&products).Error)
 
 		chip := gormcnmjson.Raw(columnMeta).Extract("specs.chip")
 		require.Equal(t, chip.AsAlias("chip"), chip.As("chip"))
+
+		var fragment string
+		require.NoError(t, db.Model(&Product{}).Select(chip.As("")).Where(columnName.Eq("Mate60")).Scan(&fragment).Error)
+		require.Equal(t, `"Kirin"`, fragment)
 
 		var result struct {
 			Name string
@@ -164,9 +293,21 @@ func TestColumn_Type(t *testing.T) {
 		must.Done(db.AutoMigrate(&Product{}))
 
 		products := []Product{
-			{Code: "P001", Name: "iPhone", Meta: datatypes.JSON([]byte(`{"brand":"value"}`))},
-			{Code: "P002", Name: "Mate60", Meta: datatypes.JSON([]byte(`{"brand":"value"}`))},
-			{Code: "P003", Name: "Mi14", Meta: datatypes.JSON([]byte(`{"brand":"value"}`))},
+			{
+				Code: "P001",
+				Name: "iPhone",
+				Meta: datatypes.JSON([]byte(`{"brand":"value"}`)),
+			},
+			{
+				Code: "P002",
+				Name: "Mate60",
+				Meta: datatypes.JSON([]byte(`{"brand":"value"}`)),
+			},
+			{
+				Code: "P003",
+				Name: "Mi14",
+				Meta: datatypes.JSON([]byte(`{"brand":"value"}`)),
+			},
 		}
 		must.Done(db.Create(&products).Error)
 
@@ -191,9 +332,21 @@ func TestColumn_Valid(t *testing.T) {
 		must.Done(db.AutoMigrate(&Product{}))
 
 		products := []Product{
-			{Code: "P001", Name: "iPhone", Meta: datatypes.JSON([]byte(`{"valid":true}`))},
-			{Code: "P002", Name: "Mate60", Meta: datatypes.JSON([]byte(`{"valid":true}`))},
-			{Code: "P003", Name: "Mi14", Meta: datatypes.JSON([]byte(`{"valid":true}`))},
+			{
+				Code: "P001",
+				Name: "iPhone",
+				Meta: datatypes.JSON([]byte(`{"valid":true}`)),
+			},
+			{
+				Code: "P002",
+				Name: "Mate60",
+				Meta: datatypes.JSON([]byte(`{"valid":true}`)),
+			},
+			{
+				Code: "P003",
+				Name: "Mi14",
+				Meta: datatypes.JSON([]byte(`{"valid":true}`)),
+			},
 		}
 		must.Done(db.Create(&products).Error)
 
@@ -214,7 +367,11 @@ func TestColumn_Remove(t *testing.T) {
 		must.Done(db.AutoMigrate(&Product{}))
 
 		products := []Product{
-			{Code: "P001", Name: "iPhone", Meta: datatypes.JSON([]byte(`{"brand":"Apple","price":999}`))},
+			{
+				Code: "P001",
+				Name: "iPhone",
+				Meta: datatypes.JSON([]byte(`{"brand":"Apple","price":999}`)),
+			},
 		}
 		must.Done(db.Create(&products).Error)
 
@@ -234,9 +391,21 @@ func TestColumn_Update(t *testing.T) {
 		must.Done(db.AutoMigrate(&Product{}))
 
 		products := []Product{
-			{Code: "P001", Name: "iPhone", Meta: datatypes.JSON([]byte(`{"brand":"Apple","price":999}`))},
-			{Code: "P002", Name: "Mate60", Meta: datatypes.JSON([]byte(`{"brand":"HuaWei","price":899}`))},
-			{Code: "P003", Name: "Mi14", Meta: datatypes.JSON([]byte(`{"brand":"XiaoMi","price":799}`))},
+			{
+				Code: "P001",
+				Name: "iPhone",
+				Meta: datatypes.JSON([]byte(`{"brand":"Apple","price":999}`)),
+			},
+			{
+				Code: "P002",
+				Name: "Mate60",
+				Meta: datatypes.JSON([]byte(`{"brand":"HuaWei","price":899}`)),
+			},
+			{
+				Code: "P003",
+				Name: "Mi14",
+				Meta: datatypes.JSON([]byte(`{"brand":"XiaoMi","price":799}`)),
+			},
 		}
 		must.Done(db.Create(&products).Error)
 
@@ -277,9 +446,21 @@ func TestColumn_New(t *testing.T) {
 		must.Done(db.AutoMigrate(&ProductWithString{}))
 
 		products := []ProductWithString{
-			{Code: "P001", Name: "iPhone", Meta: `{"brand":"Apple","price":999}`},
-			{Code: "P002", Name: "Mate60", Meta: `{"brand":"HuaWei","price":899}`},
-			{Code: "P003", Name: "Mi14", Meta: `{"brand":"XiaoMi","price":799}`},
+			{
+				Code: "P001",
+				Name: "iPhone",
+				Meta: `{"brand":"Apple","price":999}`,
+			},
+			{
+				Code: "P002",
+				Name: "Mate60",
+				Meta: `{"brand":"HuaWei","price":899}`,
+			},
+			{
+				Code: "P003",
+				Name: "Mi14",
+				Meta: `{"brand":"XiaoMi","price":799}`,
+			},
 		}
 		must.Done(db.Create(&products).Error)
 
@@ -288,5 +469,99 @@ func TestColumn_New(t *testing.T) {
 
 		require.Len(t, results, 1)
 		require.Equal(t, "iPhone", results[0].Name)
+	})
+}
+
+// Named types get the same CAST as the underlying types, so numbers kept as JSON text compare as numbers
+// 命名类型跟它的底层类型一样会 CAST，存成 JSON 文本的数字也按数字比较
+func TestColumn_Get_NamedTypes(t *testing.T) {
+	type Price int
+	type Views int64
+	type Score float64
+	type Hot bool
+
+	db := tests.NewMemDB(t)
+	must.Done(db.AutoMigrate(&Product{}))
+	must.Done(db.Create(&[]*Product{
+		{
+			Code: "P001",
+			Name: "iPhone",
+			Meta: datatypes.JSON([]byte(`{"price":"9","views":"9","score":"9.5","hot":true}`)),
+		},
+		{
+			Code: "P002",
+			Name: "Mate60",
+			Meta: datatypes.JSON([]byte(`{"price":"10","views":"10","score":"10.5","hot":false}`)),
+		},
+	}).Error)
+
+	meta := gormcnmjson.Raw(columnMeta)
+
+	t.Run("case-1", func(t *testing.T) {
+		var names []string
+		require.NoError(t, db.Model(&Product{}).Where(meta.Get[Price]("price").Gt(9)).Pluck(columnName.Name(), &names).Error)
+		require.Equal(t, []string{"Mate60"}, names)
+	})
+
+	t.Run("case-2", func(t *testing.T) {
+		var names []string
+		require.NoError(t, db.Model(&Product{}).Where(meta.Get[Views]("views").Gt(9)).Pluck(columnName.Name(), &names).Error)
+		require.Equal(t, []string{"Mate60"}, names)
+	})
+
+	t.Run("case-3", func(t *testing.T) {
+		var names []string
+		require.NoError(t, db.Model(&Product{}).Where(meta.Get[Score]("score").Gt(9.5)).Pluck(columnName.Name(), &names).Error)
+		require.Equal(t, []string{"Mate60"}, names)
+	})
+
+	t.Run("case-4", func(t *testing.T) {
+		var names []string
+		require.NoError(t, db.Model(&Product{}).Where(meta.Get[Hot]("hot").Eq(true)).Pluck(columnName.Name(), &names).Error)
+		require.Equal(t, []string{"iPhone"}, names)
+	})
+}
+
+// An apostrophe in a JSON field name is escaped, the name goes in as it is
+// JSON 字段名里的单引号会转义，字段名照原样传即可
+func TestColumn_ApostrophePath(t *testing.T) {
+	db := tests.NewMemDB(t)
+	must.Done(db.AutoMigrate(&Product{}))
+	must.Done(db.Create(&Product{
+		Code: "P001",
+		Name: "iPhone",
+		Meta: datatypes.JSON([]byte(`{"brand's":["Apple","Foxconn"],"phone's":"iPhone"}`)),
+	}).Error)
+
+	meta := gormcnmjson.Raw(columnMeta)
+
+	t.Run("case-1", func(t *testing.T) {
+		var result string
+		require.NoError(t, db.Model(&Product{}).Select(meta.Get[string]("brand's").Name()).Scan(&result).Error)
+		require.Equal(t, `["Apple","Foxconn"]`, result)
+	})
+
+	t.Run("case-2", func(t *testing.T) {
+		var result string
+		require.NoError(t, db.Model(&Product{}).Select(meta.Extract("brand's").Name()).Scan(&result).Error)
+		require.Equal(t, `["Apple","Foxconn"]`, result)
+	})
+
+	t.Run("case-3", func(t *testing.T) {
+		var result int
+		require.NoError(t, db.Model(&Product{}).Select(meta.Length("brand's").Name()).Scan(&result).Error)
+		require.Equal(t, 2, result)
+	})
+
+	t.Run("case-4", func(t *testing.T) {
+		var result string
+		require.NoError(t, db.Model(&Product{}).Select(meta.Type("phone's").Name()).Scan(&result).Error)
+		require.Equal(t, "text", result)
+	})
+
+	t.Run("case-5", func(t *testing.T) {
+		var result string
+		require.NoError(t, db.Model(&Product{}).Select(meta.Remove("brand's").Name()).Scan(&result).Error)
+		require.Equal(t, `{"phone's":"iPhone"}`, result)
 	})
 }

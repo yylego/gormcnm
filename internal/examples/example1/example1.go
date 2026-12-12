@@ -1,4 +1,4 @@
-// Package example1 provides a placeholder package used in gormcnm test structure
+// Package example1 reserves a package namespace used in gormcnm tests
 // Auto reserved as namespace definition during test execution
 //
 // example1 包提供在 gormcnm 测试结构中使用的占位包

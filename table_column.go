@@ -1,5 +1,5 @@
-// Package gormcnm provides table-qualified column operations to support multi-table data retrieval
-// Auto creates columns with table prefixes to facilitate JOIN operations and complex data retrieval
+// Package gormcnm provides table-qualified columns to support multi-table queries
+// Adds table prefixes to column names used in JOIN operations and complex queries
 // Supports building complete column names with table association
 //
 // gormcnm 提供表限定列操作，用于多表查询
@@ -62,20 +62,20 @@ type TableColumn[TYPE any] struct {
 	cnm ColumnName[TYPE]
 }
 
-// Eq generates an equivalence condition in SQL format, ensuring type uniformity between two columns.
+// Eq generates a SQL = condition between columns with matching Go types.
 // Eq 生成 SQL 格式的相等条件，确保两列之间的类型一致。
 func (tc *TableColumn[TYPE]) Eq(xc *TableColumn[TYPE]) string {
 	return tc.Name() + " = " + xc.Name()
 }
 
-// Ne generates a SQL non-equivalence condition, ensuring type uniformity between two columns.
+// Ne generates a SQL != condition between columns with matching Go types.
 // Ne 生成 SQL 格式的不等条件，确保两列之间的类型一致。
 func (tc *TableColumn[TYPE]) Ne(xc *TableColumn[TYPE]) string {
 	return tc.Name() + " != " + xc.Name()
 }
 
-// Op generates a custom SQL operation between two columns using the specified operator.
-// Op 使用指定的 operand 生成两列之间的自定义 SQL 操作。
+// Op puts the given SQL comparison, such as ">=", between two columns with matching Go types.
+// Op 在类型一致的两列之间放上指定的 SQL 比较运算符，例如 ">="。
 func (tc *TableColumn[TYPE]) Op(op string, xc *TableColumn[TYPE]) string {
 	return tc.Name() + " " + op + " " + xc.Name()
 }
@@ -107,7 +107,7 @@ func (tc *TableColumn[TYPE]) Ob(direction string) Ordering {
 // AsAlias generates a SQL alias to the column in the format "table.column AS alias".
 // AsAlias 生成列的 SQL 别名，格式为 "table.column AS alias"。
 func (tc *TableColumn[TYPE]) AsAlias(alias string) string {
-	return utils.ApplyAliasToColumn(tc.Name(), alias)
+	return utils.AppendAliasToColumn(tc.Name(), alias)
 }
 
 // As works the same as AsAlias, it reads like the SQL itself: table.column AS alias.
@@ -116,10 +116,10 @@ func (tc *TableColumn[TYPE]) As(alias string) string {
 	return tc.AsAlias(alias)
 }
 
-// AsName generates a SQL alias for the column using another ColumnName as the alias.
+// AsName uses a ColumnName with the same Go type to name the SQL alias.
 // AsName 使用另一个 ColumnName 作为别名生成列的 SQL 别名。
 func (tc *TableColumn[TYPE]) AsName(alias ColumnName[TYPE]) string {
-	return utils.ApplyAliasToColumn(tc.Name(), alias.Name())
+	return utils.AppendAliasToColumn(tc.Name(), alias.Name())
 }
 
 // NameAs works the same as AsName, it reads in the SQL sequence: the name, then AS the alias.

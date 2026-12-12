@@ -100,7 +100,11 @@ func main() {
 	//CREATE TABLE `accounts` (`username` varchar(100),`nickname` text,`age` integer,PRIMARY KEY (`username`))
 	done.Done(db.AutoMigrate(&Account{}))
 	//INSERT INTO `accounts` (`username`,`nickname`,`age`) VALUES ("alice","Alice",17)
-	done.Done(db.Create(&Account{Username: "alice", Nickname: "Alice", Age: 17}).Error)
+	done.Done(db.Create(&Account{
+		Username: "alice",
+		Nickname: "Alice",
+		Age:      17,
+	}).Error)
 
 	//SELECT * FROM `accounts` WHERE username="alice" ORDER BY `accounts`.`username` LIMIT 1
 	var account Account
@@ -149,7 +153,7 @@ import (
 	"gorm.io/gorm/logger"
 )
 
-// Example is a gorm model define 3 fields(name, type, rank)
+// Example defines a GORM table with 3 fields (name, type, rank)
 type Example struct {
 	Name string `gorm:"primary_key;type:varchar(100);"`
 	Type string `gorm:"column:type;"`
@@ -173,8 +177,16 @@ func main() {
 
 	//create example data
 	done.Done(db.AutoMigrate(&Example{}))
-	done.Done(db.Save(&Example{Name: "abc", Type: "xyz", Rank: 123}).Error)
-	done.Done(db.Save(&Example{Name: "aaa", Type: "xxx", Rank: 456}).Error)
+	done.Done(db.Save(&Example{
+		Name: "abc",
+		Type: "xyz",
+		Rank: 123,
+	}).Error)
+	done.Done(db.Save(&Example{
+		Name: "aaa",
+		Type: "xxx",
+		Rank: 456,
+	}).Error)
 
 	{
 		//SELECT * FROM `examples` WHERE name="abc" ORDER BY `examples`.`name` LIMIT 1
@@ -220,7 +232,7 @@ type ExampleColumns struct {
 }
 ```
 
-`gormcnm.Cnm(c.Rank, "rank")` 从模型字段推断列的类型，字段类型一改，重新生成之前就会编译报错。之后通过 `cls` 写查询：
+`gormcnm.Cnm(c.Rank, "rank")` 从模型字段推断列的类型，字段类型一改，重新生成之前就会编译报错。定义好列后，通过 `cls` 写查询：
 
 ```go
 var res Example
@@ -228,7 +240,7 @@ cls := res.Columns()
 err := db.Where(cls.Name.Eq("abc")).Where(cls.Rank.Gt(100)).Order(cls.Rank.Desc()).First(&res).Error
 ```
 
-用 IDE 给模型字段改名时，所有 `cls.X` 的用法会一起改掉；查找 `cls.Name` 的引用，就能找到读写这一列的全部查询和更新。
+IDE 重构可以统一更新 `cls.X` 列字段的引用；查找 `cls.Name` 的引用，就能找到读写这一列的查询和更新。模型字段与列字段是不同的 Go 符号，模型字段改名后仍需重新生成代码。
 
 👉 查看 **[gormcngen](https://github.com/yylego/gormcngen)** 了解如何配置生成。
 
@@ -241,6 +253,8 @@ err := db.Where(cls.Name.Eq("abc")).Where(cls.Rank.Gt(100)).Order(cls.Rank.Desc(
 ```go
 type ColumnName[T any] string
 ```
+
+泛型在编译时检查条件参数的类型。列名和 SQL 表达式仍须符合数据库方言。需要加引号时，表名和列名分别处理。
 
 ### 比较操作
 
@@ -255,24 +269,30 @@ db.Where(columnAge.Lte(65))      // <=
 
 ### 范围和模式操作
 
-| 方法            | SQL               | 示例                      |
-| --------------- | ----------------- | ------------------------- |
-| `Between(a, b)` | `BETWEEN a AND b` | `cls.Age.Between(18, 65)` |
-| `In(values)`    | `IN (...)`        | `cls.ID.In([]int{1,2,3})` |
-| `Like(pattern)` | `LIKE pattern`    | `cls.Name.Like("A%")`     |
-| `IsNull()`      | `IS NULL`         | `cls.DeletedAt.IsNull()`  |
-| `IsNotNull()`   | `IS NOT NULL`     | `cls.Email.IsNotNull()`   |
+| 方法                 | SQL                                 | 示例                               |
+| -------------------- | ----------------------------------- | ---------------------------------- |
+| `Between(a, b)`      | `BETWEEN a AND b`                   | `cls.Age.Between(18, 65)`          |
+| `In(values)`         | `IN (...)`                          | `cls.ID.In([]int{1,2,3})`          |
+| `Like(pattern)`      | `LIKE pattern`                      | `cls.Name.Like("A%")`              |
+| `LikeFold(pattern)`  | `LOWER(column) LIKE LOWER(pattern)` | `cls.Name.LikeFold("%alice%")`     |
+| `EqFold(value)`      | `LOWER(column) = LOWER(value)`      | `cls.Domain.EqFold("Example.com")` |
+| `Contains(text)`     | `LIKE '%text%'`，`%` `_` 已转义     | `cls.Name.Contains(keyword)`       |
+| `ContainsFold(text)` | 忽略大小写的 `Contains`             | `cls.Name.ContainsFold(keyword)`   |
+| `IsNull()`           | `IS NULL`                           | `cls.DeletedAt.IsNull()`           |
+| `IsNotNull()`        | `IS NOT NULL`                       | `cls.Nickname.IsNotNull()`         |
 
 > 指针类型（`*T`）的列传 `Eq(nil)` / `Ne(nil)` 在 SQL 里匹配不到任何行；判断 NULL 请用 `IsNull()` / `IsNotNull()`。
+> GORM 会将 `NotIn` 的空切片展开为 `NOT IN (NULL)`，匹配不到记录。若空列表表示没有排除项，请省略该条件。
+> `EqFold` / `LikeFold` / `ContainsFold` 会给列套上 `LOWER()`，列上的普通索引用不到它们。`EqFold` 能走建在 `LOWER(column)` 上的表达式索引；大小写本身没有意义的值，写入时统一成小写、查询用 `Eq` 更快。
 
 ### 更新操作
 
-| 方法        | 说明         | 示例                                                         |
-| ----------- | ------------ | ------------------------------------------------------------ |
-| `Kv(value)` | 单字段更新   | `db.Model(&student).Update(cls.Age.Kv(26))`                  |
-| `Kw(value)` | 构建更新映射 | `cls.Age.Kw(26).Kw(cls.Email.Kv("new@example.com")).AsMap()` |
-| `KeAdd(n)`  | 表达式：加   | `db.Model(&student).Update(cls.Age.KeAdd(1))`                |
-| `KeSub(n)`  | 表达式：减   | `db.Model(&student).Update(cls.Score.KeSub(10))`             |
+| 方法        | 说明         | 示例                                                    |
+| ----------- | ------------ | ------------------------------------------------------- |
+| `Kv(value)` | 单字段更新   | `db.Model(&student).Update(cls.Age.Kv(26))`             |
+| `Kw(value)` | 构建更新映射 | `cls.Age.Kw(26).Kw(cls.Nickname.Kv("NewNick")).AsMap()` |
+| `KeAdd(n)`  | 表达式：加   | `db.Model(&student).Update(cls.Age.KeAdd(1))`           |
+| `KeSub(n)`  | 表达式：减   | `db.Model(&student).Update(cls.Score.KeSub(10))`        |
 
 ### ColumnValueMap 用法
 
@@ -374,9 +394,11 @@ err := repo.With(ctx, db).Updates(
 
 ## 扩展包
 
-本包包含用于特定数据库操作的扩展子包：
+gormcnm 提供用于特定数据库操作的扩展子包：
 
-- 📦 **gormcnmjson** - 类型安全的 JSON 列操作（支持 SQLite JSON 函数）
+- 📦 **gormcnmjson** - 类型安全的 JSON 列操作（支持 SQLite JSON 函数）。数值和布尔转换同样适用于命名类型；JSON 路径中的单引号会转义。列名仍须来自可信的 SQL 表达式。
+
+对象路径可写成 `specs.brand`，根数组的第一个元素可写成 `[0]`。`Set` 将布尔值写成 JSON 的 `true` 或 `false`。
 
 ```go
 meta := gormcnmjson.Raw(cls.Meta)
@@ -401,7 +423,7 @@ db.Model(&product).Update(cls.Meta.Name(), meta.Set("price", 1099)) // JSON_SET 
 
 ### 核心生态
 
-- **[gormcnm](https://github.com/yylego/gormcnm)** - GORM 基础层，提供类型安全的列操作和语句构造（本项目）
+- **[gormcnm](https://github.com/yylego/gormcnm)** - GORM 基础层，提供类型安全的列操作和语句构造（当前项目）
 - **[gormcngen](https://github.com/yylego/gormcngen)** - 使用 AST 的代码生成工具，支持类型安全的 GORM 操作
 - **[gormrepo](https://github.com/yylego/gormrepo)** - Repo 模式实现，遵循 GORM 最佳实践
 - **[gormmom](https://github.com/yylego/gormmom)** - 原生语言 GORM 标签生成引擎，支持智能列名

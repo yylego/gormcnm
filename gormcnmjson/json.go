@@ -1,14 +1,17 @@
 // Package gormcnmjson enables type-safe JSON column operations within GORM
-// Supports SQLite JSON functions with compile-time type checking
+// Supports SQLite JSON functions with compile-time type checking; escapes apostrophes in JSON paths
 // Works with both string and []byte JSON column types
 //
 // gormcnmjson 为 GORM 提供类型安全的 JSON 列操作
-// 支持 SQLite JSON 函数并提供编译时类型检查
+// 支持 SQLite JSON 函数并提供编译时类型检查，JSON 路径中的单引号会转义
 // 同时支持 string 和 []byte 类型的 JSON 列
 package gormcnmjson
 
 import (
 	"fmt"
+	"reflect"
+	"strconv"
+	"strings"
 
 	"github.com/yylego/gormcnm"
 	"gorm.io/gorm"
@@ -30,7 +33,9 @@ type Column struct {
 // New 从 ColumnName 创建 Column，支持泛型类型
 // 接受 string 和 []byte 列类型，提供多种选择
 func New[T ~string | ~[]byte](columnName gormcnm.ColumnName[T]) Column {
-	return Column{name: columnName.Name()}
+	return Column{
+		name: columnName.Name(),
+	}
 }
 
 // Raw creates a Column from a []byte-based ColumnName
@@ -39,7 +44,9 @@ func New[T ~string | ~[]byte](columnName gormcnm.ColumnName[T]) Column {
 // Raw 从基于 []byte 的 ColumnName 创建 Column
 // 专门用于 datatypes.JSON 和相关的 []byte 类型
 func Raw[T ~[]byte](columnName gormcnm.ColumnName[T]) Column {
-	return Column{name: columnName.Name()}
+	return Column{
+		name: columnName.Name(),
+	}
 }
 
 // Name returns the underlying column name as a string
@@ -57,17 +64,28 @@ type jsonValue interface {
 	~string | ~int | ~int64 | ~float64 | ~bool
 }
 
+func jsonPath(path string) string {
+	if strings.HasPrefix(path, "[") {
+		return "$" + path
+	}
+	return "$." + path
+}
+
+func quotePath(path string) string {
+	return "'" + strings.ReplaceAll(jsonPath(path), "'", "''") + "'"
+}
+
 // Get extracts a JSON value using the ->> operation as a typed ColumnName, e.g. Get[string]("brand"), Get[int]("price")
-// Integers and booleans get CAST AS INTEGER, floats get CAST AS REAL, so comparisons work on the right type
+// Integers and booleans get CAST AS INTEGER, floats get CAST AS REAL, including named types with these underlying kinds
 //
 // Get 使用 ->> 操作提取 JSON 值，返回带类型的 ColumnName，如 Get[string]("brand")、Get[int]("price")
-// 整数和布尔转为 INTEGER、浮点转为 REAL，比较时按正确的类型进行
+// 整数和布尔转为 INTEGER、浮点转为 REAL，同样支持以这些类型定义的命名类型
 func (co Column) Get[T jsonValue](path string) gormcnm.ColumnName[T] {
-	stmt := fmt.Sprintf("%s ->> '$.%s'", co.name, path)
-	switch any(*new(T)).(type) {
-	case int, int64, bool:
+	stmt := fmt.Sprintf("%s ->> %s", co.name, quotePath(path))
+	switch reflect.TypeFor[T]().Kind() {
+	case reflect.Int, reflect.Int64, reflect.Bool:
 		stmt = "CAST(" + stmt + " AS INTEGER)"
-	case float64:
+	case reflect.Float64:
 		stmt = "CAST(" + stmt + " AS REAL)"
 	}
 	return gormcnm.ColumnName[T](stmt)
@@ -80,7 +98,7 @@ func (co Column) Get[T jsonValue](path string) gormcnm.ColumnName[T] {
 // 返回 Column 用于额外的嵌套操作
 func (co Column) Extract(path string) Column {
 	return Column{
-		name: fmt.Sprintf("%s -> '$.%s'", co.name, path),
+		name: fmt.Sprintf("%s -> %s", co.name, quotePath(path)),
 	}
 }
 
@@ -96,7 +114,7 @@ func (co Column) Length(path string) gormcnm.ColumnName[int] {
 		)
 	}
 	return gormcnm.ColumnName[int](
-		fmt.Sprintf("JSON_ARRAY_LENGTH(%s, '$.%s')", co.name, path),
+		fmt.Sprintf("JSON_ARRAY_LENGTH(%s, %s)", co.name, quotePath(path)),
 	)
 }
 
@@ -112,7 +130,7 @@ func (co Column) Type(path string) gormcnm.ColumnName[string] {
 		)
 	}
 	return gormcnm.ColumnName[string](
-		fmt.Sprintf("JSON_TYPE(%s, '$.%s')", co.name, path),
+		fmt.Sprintf("JSON_TYPE(%s, %s)", co.name, quotePath(path)),
 	)
 }
 
@@ -128,16 +146,19 @@ func (co Column) Valid() gormcnm.ColumnName[int] {
 }
 
 // Set updates a JSON value at the specified path using JSON_SET, binding path and value as SQL params
-// Numeric values remain numeric in JSON, and quotes inside text values need no escaping
+// Numbers and booleans are written as JSON numbers and booleans. Quotes inside text values need no escaping.
 // The value type is limited to JSON scalars and inferred from the argument, e.g. Set("price", 1099)
 // Returns a GORM expression to pass as the new column value in UPDATE statements
 //
 // Set 使用 JSON_SET 在指定路径更新 JSON 值，路径和值都作为 SQL 参数绑定
-// 数字保持 JSON 数字类型，文本里的引号无需转义
+// 数字和布尔值保留各自的 JSON 类型，文本里的引号无需转义
 // 值的类型限定为 JSON 标量，并从参数自动推断，如 Set("price", 1099)
-// 返回 GORM 表达式，在 UPDATE 语句中作为该列的新值传入
+// 返回 GORM 表达式，供 UPDATE 语句用作该列的新值
 func (co Column) Set[T jsonValue](path string, value T) clause.Expr {
-	return gorm.Expr("JSON_SET("+co.name+", ?, ?)", "$."+path, value)
+	if reflect.TypeFor[T]().Kind() == reflect.Bool {
+		return gorm.Expr("JSON_SET("+co.name+", ?, JSON(?))", jsonPath(path), strconv.FormatBool(reflect.ValueOf(value).Bool()))
+	}
+	return gorm.Expr("JSON_SET("+co.name+", ?, ?)", jsonPath(path), value)
 }
 
 // Remove deletes a value at the specified path using JSON_REMOVE
@@ -147,17 +168,17 @@ func (co Column) Set[T jsonValue](path string, value T) clause.Expr {
 // 返回包含删除表达式的 Column 用于 UPDATE 语句
 func (co Column) Remove(path string) Column {
 	return Column{
-		name: fmt.Sprintf("JSON_REMOVE(%s, '$.%s')", co.name, path),
+		name: fmt.Sprintf("JSON_REMOVE(%s, %s)", co.name, quotePath(path)),
 	}
 }
 
 // AsAlias creates a column alias, intended to be used in SELECT statements
-// Returns the column expression with the specified alias name
+// Passing "" as the alias leaves the expression unchanged
 //
 // AsAlias 为 SELECT 语句创建列别名
-// 返回带有指定别名的列表达式
+// 别名为空时保留原表达式
 func (co Column) AsAlias(alias string) string {
-	return co.name + " as " + alias
+	return gormcnm.New[[]byte](co.name).AsAlias(alias)
 }
 
 // As works the same as AsAlias, it reads like the SQL itself: expression AS alias

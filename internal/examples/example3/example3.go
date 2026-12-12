@@ -1,4 +1,4 @@
-// Package example3 demonstrates namespace pattern and manual column definition with gormcnm
+// Package example3 demonstrates namespaces and handwritten column definitions with gormcnm
 // Auto shows Student and Score models with Columns() methods returning column name collections
 // Supports avoiding column name conflicts across multiple tables
 //
