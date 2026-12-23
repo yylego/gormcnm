@@ -1,9 +1,9 @@
 // Package gormcnm tests demonstrate the core functions of type-safe column operations
-// Auto validates ColumnName operations with GORM integration in an SQLite IN-MEMORY database
+// Validates ColumnName operations with GORM integration in an SQLite IN-MEMORY database
 // Tests examine basic operations, comparisons, and SQL where generation
 //
 // gormcnm 测试包演示了类型安全列操作的核心功能
-// 自动验证 ColumnName 操作与 GORM 在 SQLite 内存数据库中的集成
+// 验证 ColumnName 操作与 GORM 在 SQLite 内存数据库中的集成
 // 测试涵盖基础操作、比较和 SQL 查询生成
 package gormcnm
 
@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/yylego/gormcnm/internal/tests"
 	"github.com/yylego/neatjson/neatjsons"
-	"github.com/yylego/rese"
 	"gorm.io/gorm"
 )
 
@@ -26,7 +25,6 @@ func TestColumnName_Conditions(t *testing.T) {
 	const columnName = ColumnName[string]("name")
 
 	db := tests.NewMemDB(t)
-	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
 	require.NoError(t, db.Save(&Example{
@@ -143,7 +141,6 @@ func TestColumnName_Like(t *testing.T) {
 	const columnName = ColumnName[string]("name")
 
 	db := tests.NewMemDB(t)
-	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
 	require.NoError(t, db.Save(&Example{
@@ -193,6 +190,22 @@ func TestColumnName_Lte(t *testing.T) {
 	require.Equal(t, 100, value)
 }
 
+func TestColumnName_Lt(t *testing.T) {
+	const columnRank = ColumnName[int]("rank")
+
+	stmt, value := columnRank.Lt(100)
+	require.Equal(t, "rank<?", stmt)
+	require.Equal(t, 100, value)
+}
+
+func TestColumnName_Gte(t *testing.T) {
+	const columnRank = ColumnName[int]("rank")
+
+	stmt, value := columnRank.Gte(100)
+	require.Equal(t, "rank>=?", stmt)
+	require.Equal(t, 100, value)
+}
+
 func TestColumnName_NotEq(t *testing.T) {
 	const columnName = ColumnName[string]("name")
 
@@ -209,7 +222,6 @@ func TestColumnName_EqFold(t *testing.T) {
 	const columnName = ColumnName[string]("name")
 
 	db := tests.NewMemDB(t)
-	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
 	require.NoError(t, db.Save(&Example{
@@ -242,7 +254,6 @@ func TestColumnName_LikeFold(t *testing.T) {
 	const columnName = ColumnName[string]("name")
 
 	db := tests.NewMemDB(t)
-	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
 	require.NoError(t, db.Save(&Example{
@@ -275,7 +286,6 @@ func TestColumnName_Contains(t *testing.T) {
 	const columnName = ColumnName[string]("name")
 
 	db := tests.NewMemDB(t)
-	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
 	require.NoError(t, db.Save(&Example{
@@ -326,7 +336,6 @@ func TestColumnName_ContainsFold(t *testing.T) {
 	const columnName = ColumnName[string]("name")
 
 	db := tests.NewMemDB(t)
-	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
 	require.NoError(t, db.Save(&Example{

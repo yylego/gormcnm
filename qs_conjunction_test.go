@@ -3,7 +3,7 @@
 // Checks basic conjunctions, nested conditions, and SQL statement composition
 //
 // gormcnm 测试包验证查询语句连接词操作，用于复杂的 WHERE 子句
-// 自动验证 QsConjunction 功能，包含 AND、OR、NOT 逻辑运算符
+// 验证 QsConjunction 功能，包含 AND、OR、NOT 逻辑运算符
 // 测试涵盖基础连接词、嵌套条件和 SQL 语句组合
 package gormcnm
 
@@ -29,7 +29,6 @@ func TestQsConjunction_AND(t *testing.T) {
 	)
 
 	db := tests.NewMemDB(t)
-	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
 	require.NoError(t, db.Save(&Example{
@@ -103,6 +102,12 @@ func TestQsConjunction_AND_2(t *testing.T) {
 func TestNewQsConjunction(t *testing.T) {
 	require.Equal(t, QsConjunction("name = ?"), NewQsConjunction("name = ?"))
 	require.Equal(t, NewQsConjunction("name = ?"), NewQs("name = ?"))
+}
+
+func TestQsConjunction_Qx(t *testing.T) {
+	qx := NewQs("name IS NOT NULL").Qx()
+	require.Equal(t, "name IS NOT NULL", qx.Qs())
+	require.Empty(t, qx.Args())
 }
 
 func TestQsConjunction_Value(t *testing.T) {

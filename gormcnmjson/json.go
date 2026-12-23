@@ -28,10 +28,10 @@ type Column struct {
 }
 
 // New creates a Column from a ColumnName with generic type support
-// Accepts both string and []byte column types with versatile options
+// Accepts both string and []byte column types
 //
 // New 从 ColumnName 创建 Column，支持泛型类型
-// 接受 string 和 []byte 列类型，提供多种选择
+// 接受 string 和 []byte 列类型
 func New[T ~string | ~[]byte](columnName gormcnm.ColumnName[T]) Column {
 	return Column{
 		name: columnName.Name(),
@@ -102,7 +102,7 @@ func (co Column) Extract(path string) Column {
 	}
 }
 
-// Length returns the length of a JSON text/object using JSON_ARRAY_LENGTH
+// Length returns the element count of a JSON list using JSON_ARRAY_LENGTH
 // If path is blank, measures the root JSON; otherwise measures the nested path
 //
 // Length 使用 JSON_ARRAY_LENGTH 返回 JSON 数组的长度

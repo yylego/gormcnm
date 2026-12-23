@@ -3,8 +3,9 @@
 // Supports building dynamic update maps with type-safe column assignments
 //
 // gormcnm 提供列值映射操作，用于 GORM 更新和批量操作
-// 自动管理 Updates 和 UpdateColumns 操作的列值映射
+// 管理 Updates 和 UpdateColumns 操作的列值映射
 // 支持构建动态更新映射，具备类型安全的列赋值
+
 package gormcnm
 
 // ColumnValueMap maps column names to values used in GORM updates.

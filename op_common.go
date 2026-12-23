@@ -1,10 +1,11 @@
 // Package gormcnm provides common column operation patterns and utilities functions
-// Auto exposes ColumnOperationClass with queries conditions, select statements, and JOIN operations
+// Exposes ColumnOperationClass with queries conditions, select statements, and JOIN operations
 // Supports building reusable operation patterns with scope management and variable tracking
 //
 // gormcnm 包提供常用列操作模式和实用函数
-// 自动暴露 ColumnOperationClass，包含查询条件、select 语句和 JOIN 操作
+// 暴露 ColumnOperationClass，包含查询条件、select 语句和 JOIN 操作
 // 支持构建可重用的操作模式，具有作用域管理和变量追踪
+
 package gormcnm
 
 import (

@@ -1,10 +1,11 @@
 // Package gormcnm provides advanced column operations including math expressions and aggregate functions
-// Auto creates GORM expressions with ExprAdd, ExprSub, ExprMul, ExprDiv and aggregate operations
+// Creates GORM expressions with ExprAdd, ExprSub, ExprMul, ExprDiv and aggregate operations
 // Supports building complex SQL operations with type-safe column expressions and GORM integration
 //
 // gormcnm 包提供高级列操作，包括数学表达式和聚合函数
-// 自动创建 GORM 表达式，包含 ExprAdd、ExprSub、ExprMul、ExprDiv 和聚合操作
+// 创建 GORM 表达式，包含 ExprAdd、ExprSub、ExprMul、ExprDiv 和聚合操作
 // 支持使用类型安全的列表达式构建复杂 SQL 操作，具有 GORM 集成
+
 package gormcnm
 
 import (
@@ -215,6 +216,39 @@ func (columnName ColumnName[TYPE]) KeAdd(x TYPE) (string, clause.Expr) {
 // 都生成："UPDATE ... SET seats = seats - 1"
 func (columnName ColumnName[TYPE]) KeSub(x TYPE) (string, clause.Expr) {
 	return columnName.KeExp(columnName.ExprSub(x))
+}
+
+// ExprAddExcluded adds the value proposed in an insert onto the value the row holds, in an ON CONFLICT DO UPDATE clause.
+// ExprAddExcluded: 在 ON CONFLICT DO UPDATE 中，把本次插入带来的值加到表里已有的值上。
+//
+// Both sides come with a table name, as a bare column name is ambiguous in that clause.
+// The excluded table belongs to PostgreSQL and SQLite, so this does not suit MySQL.
+//
+// 两边都带表名：这个子句里只写列名会有歧义。
+// excluded 是 PostgreSQL 和 SQLite 的写法，MySQL 不适用。
+func (columnName ColumnName[TYPE]) ExprAddExcluded() clause.Expr {
+	return gorm.Expr(
+		"? + ?",
+		clause.Column{
+			Table: clause.CurrentTable,
+			Name:  columnName.Name(),
+		},
+		clause.Column{
+			Table: "excluded",
+			Name:  columnName.Name(),
+		},
+	)
+}
+
+// NameAddExcluded pairs the column name with ExprAddExcluded, such as a counting upsert: insert the row, else add onto it.
+// NameAddExcluded: 列名配上 ExprAddExcluded，用于计数类的 upsert：没有这一行就新增，有就累加。
+//
+//	db.Clauses(clause.OnConflict{
+//		Columns:   []clause.Column{{Name: cls.ID.Name()}},
+//		DoUpdates: clause.Assignments(cls.Kw(cls.Wins.NameAddExcluded()).AsMap()),
+//	}).Create(&row)
+func (columnName ColumnName[TYPE]) NameAddExcluded() (string, clause.Expr) {
+	return columnName.KeExp(columnName.ExprAddExcluded())
 }
 
 // KeMul produces an update expression that multiplies the field and x, such as a scale adjustment.

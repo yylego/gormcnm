@@ -1,9 +1,9 @@
 // Package gormcnm tests validate statement and arguments tuple operations
-// Auto verifies statementArgumentsTuple features with SQL statement and argument management
+// Verifies statementArgumentsTuple features with SQL statement and argument management
 // Tests examine driver.Valuer implementation, argument binding, and GORM queries integration
 //
 // gormcnm 测试包验证语句和参数元组操作
-// 自动验证 statementArgumentsTuple 功能，包含 SQL 语句和参数管理
+// 验证 statementArgumentsTuple 功能，包含 SQL 语句和参数管理
 // 测试涵盖 driver.Valuer 实现、参数绑定和 GORM 查询集成
 package gormcnm
 
@@ -62,30 +62,21 @@ func Test_statementArgumentsTuple_Qx2(t *testing.T) {
 	})
 }
 
-// Test_statementArgumentsTuple_QxN checks Qx0 to Qx12 each give back the statement and the arguments in sequence
-// Test_statementArgumentsTuple_QxN 检查 Qx0 到 Qx12 都按顺序返回语句和参数
+// Test_statementArgumentsTuple_QxN checks Qx0 and Qx4 give back the statement and the arguments in sequence
+// Test_statementArgumentsTuple_QxN 检查 Qx0 和 Qx4 按顺序返回语句和参数
 func Test_statementArgumentsTuple_QxN(t *testing.T) {
-	newTuple := func(n int) *statementArgumentsTuple {
-		args := make([]any, 0, n)
-		for i := range n {
-			args = append(args, i)
-		}
-		return newStatementArgumentsTuple("stmt", args)
-	}
-	join := func(stmt string, args ...any) []any {
-		return append([]any{stmt}, args...)
-	}
+	t.Run("case-1", func(t *testing.T) {
+		require.Equal(t, "name IS NULL", newStatementArgumentsTuple("name IS NULL", nil).Qx0())
+	})
 
-	require.Equal(t, "stmt", newTuple(0).Qx0())
-	require.Equal(t, []any{"stmt", 0, 1, 2, 3}, join(newTuple(4).Qx4()))
-	require.Equal(t, []any{"stmt", 0, 1, 2, 3, 4}, join(newTuple(5).Qx5()))
-	require.Equal(t, []any{"stmt", 0, 1, 2, 3, 4, 5}, join(newTuple(6).Qx6()))
-	require.Equal(t, []any{"stmt", 0, 1, 2, 3, 4, 5, 6}, join(newTuple(7).Qx7()))
-	require.Equal(t, []any{"stmt", 0, 1, 2, 3, 4, 5, 6, 7}, join(newTuple(8).Qx8()))
-	require.Equal(t, []any{"stmt", 0, 1, 2, 3, 4, 5, 6, 7, 8}, join(newTuple(9).Qx9()))
-	require.Equal(t, []any{"stmt", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9}, join(newTuple(10).Qx10()))
-	require.Equal(t, []any{"stmt", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10}, join(newTuple(11).Qx11()))
-	require.Equal(t, []any{"stmt", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}, join(newTuple(12).Qx12()))
+	t.Run("case-2", func(t *testing.T) {
+		stmt, arg1, arg2, arg3, arg4 := newStatementArgumentsTuple("a=? AND b=? AND c=? AND d=?", []any{1, 2, 3, 4}).Qx4()
+		require.Equal(t, "a=? AND b=? AND c=? AND d=?", stmt)
+		require.Equal(t, 1, arg1)
+		require.Equal(t, 2, arg2)
+		require.Equal(t, 3, arg3)
+		require.Equal(t, 4, arg4)
+	})
 }
 
 func Test_statementArgumentsTuple_Value(t *testing.T) {

@@ -1,6 +1,6 @@
 // Package example2 defines the namespace used in this group of gormcnm tests
-// Auto reserved as namespace definition during test execution
+// Reserved as namespace definition during test execution
 //
 // example2 包提供在 gormcnm 测试结构中使用的占位包
-// 自动预留作为测试执行期间的命名空间定义
+// 预留作为测试执行期间的命名空间定义
 package example2

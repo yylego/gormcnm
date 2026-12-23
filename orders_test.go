@@ -1,9 +1,9 @@
 // Package gormcnm tests validate ordering operations and sort statement construction
-// Auto verifies Ordering features with GORM Order clauses
+// Verifies Ordering features with GORM Order clauses
 // Tests examine basic ordering, combined sorting, and SQL execution
 //
 // gormcnm 测试包验证排序操作和排序语句构建
-// 自动验证 Ordering 功能与 GORM Order 子句
+// 验证 Ordering 功能与 GORM Order 子句
 // 测试涵盖基础排序、组合排序和查询执行
 package gormcnm
 
@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/yylego/gormcnm/internal/tests"
 	"github.com/yylego/neatjson/neatjsons"
-	"github.com/yylego/rese"
 )
 
 func TestOrdering_Ob(t *testing.T) {
@@ -28,7 +27,6 @@ func TestOrdering_Ob(t *testing.T) {
 	)
 
 	db := tests.NewMemDB(t)
-	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
 	require.NoError(t, db.Save(&Example{

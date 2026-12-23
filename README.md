@@ -45,7 +45,7 @@
 
 - 🎯 **Core Value**: Avoid hardcoded column names with type-safe operations
 - 🎯 **Type-Safe Column Operations**: Generic `ColumnName[T]` type with compile-time validation
-- ⚡ **Zero Runtime Overhead**: Type checking happens at compile time
+- ⚡ **Lightweight**: Types are checked at compile time; at runtime the methods just build strings
 - 🔄 **Rename-Safe Queries**: IDE auto-completion and automatic rename support
 - 🌍 **Rich Gorm Operations**: Comprehensive comparison, range, pattern, and aggregate operations
 - 📋 **Ecosystem Foundation**: Powers code generation and repo pattern tools
@@ -113,19 +113,20 @@ func main() {
 
 	//UPDATE `accounts` SET `nickname`="Alice-2" WHERE `username` = "alice"
 	done.Done(db.Model(&account).Update(columnNickname.Kv("Alice-2")).Error)
-	//SELECT * FROM `accounts` WHERE username="alice" ORDER BY `accounts`.`username` LIMIT 1
+	//The account holds its primary key now, so GORM adds it as a second condition
+	//SELECT * FROM `accounts` WHERE username="alice" AND `accounts`.`username` = "alice" ORDER BY `accounts`.`username` LIMIT 1
 	done.Done(db.Where(columnUsername.Eq("alice")).First(&account).Error)
 	fmt.Println(neatjsons.S(account))
 
 	//UPDATE `accounts` SET `age`=18,`nickname`="Alice-3" WHERE `username` = "alice"
 	done.Done(db.Model(&account).Updates(columnNickname.Kw("Alice-3").Kw(columnAge.Kv(18)).AsMap()).Error)
-	//SELECT * FROM `accounts` WHERE username="alice" ORDER BY `accounts`.`username` LIMIT 1
+	//SELECT * FROM `accounts` WHERE username="alice" AND `accounts`.`username` = "alice" ORDER BY `accounts`.`username` LIMIT 1
 	done.Done(db.Where(columnUsername.Eq("alice")).First(&account).Error)
 	fmt.Println(neatjsons.S(account))
 
 	//UPDATE `accounts` SET `age`=age + 1 WHERE `username` = "alice"
 	done.Done(db.Model(&account).Update(columnAge.KeAdd(1)).Error)
-	//SELECT * FROM `accounts` WHERE username="alice" ORDER BY `accounts`.`username` LIMIT 1
+	//SELECT * FROM `accounts` WHERE username="alice" AND `accounts`.`username` = "alice" ORDER BY `accounts`.`username` LIMIT 1
 	done.Done(db.Where(columnUsername.Eq("alice")).First(&account).Error)
 	fmt.Println(neatjsons.S(account))
 }
@@ -294,6 +295,8 @@ db.Where(columnAge.Lte(65))      // <=
 | `KeAdd(n)`  | Expression: add      | `db.Model(&student).Update(cls.Age.KeAdd(1))`           |
 | `KeSub(n)`  | Expression: subtract | `db.Model(&student).Update(cls.Score.KeSub(10))`        |
 
+`NameAddExcluded()` accumulates in an upsert: put `cls.Kw(cls.Wins.NameAddExcluded()).AsMap()` into `clause.OnConflict` through `clause.Assignments`, and a conflicting insert adds its value onto the row. PostgreSQL and SQLite support it.
+
 ### ColumnValueMap Usage
 
 `ColumnValueMap` supports updates to multiple columns through `gormrepo.Updates`, `gormrepo.UpdatesM`, and GORM native `db.Updates`.
@@ -364,8 +367,8 @@ Combine **gormcnm** with **[gormrepo](https://github.com/yylego/gormrepo)** to g
 // Create repo with columns
 repo := gormrepo.NewRepo(&Account{}, (&Account{}).Columns())
 
-// Concise approach with gormrepo/gormclass
-repo := gormrepo.NewRepo(gormclass.Use(&Account{}))
+// The concise form goes through gormrepo/gormclass
+// repo := gormrepo.NewRepo(gormclass.Use(&Account{}))
 
 // Type-safe queries
 account, err := repo.With(ctx, db).First(func(db *gorm.DB, cls *AccountColumns) *gorm.DB {
@@ -378,9 +381,9 @@ accounts, err := repo.With(ctx, db).Find(func(db *gorm.DB, cls *AccountColumns) 
 })
 
 // Type-safe updates
-err := repo.With(ctx, db).Updates(
+err = repo.With(ctx, db).Updates(
     func(db *gorm.DB, cls *AccountColumns) *gorm.DB {
-        return db.Where(cls.ID.Eq(1))
+        return db.Where(cls.Username.Eq("alice"))
     },
     func(cls *AccountColumns) map[string]any {
         return cls.Kw(cls.Age.Kv(26)).Kw(cls.Nickname.Kv("NewNick")).AsMap()
@@ -466,11 +469,11 @@ New code contributions, follow this process:
 2. **Clone**: Clone the forked project (`git clone https://github.com/yourname/repo-name.git`).
 3. **Navigate**: Navigate to the cloned project (`cd repo-name`)
 4. **Branch**: Create a feature branch (`git checkout -b feature/xxx`).
-5. **Code**: Implement the changes with comprehensive tests
+5. **Code**: Implement the changes, with tests on the main use cases
 6. **Testing**: (Golang project) Ensure tests pass (`go test ./...`) and follow Go code style conventions
 7. **Documentation**: Update documentation to support client-facing changes
 8. **Stage**: Stage changes (`git add .`)
-9. **Commit**: Commit changes (`git commit -m "Add feature xxx"`) ensuring backward compatible code
+9. **Commit**: Commit changes (`git commit -m "Add feature xxx"`)
 10. **Push**: Push to the branch (`git push origin feature/xxx`).
 11. **PR**: Open a merge request on GitHub (on the GitHub webpage) with detailed description.
 

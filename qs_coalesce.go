@@ -1,10 +1,11 @@
 // Package gormcnm builds NULL-safe SQL queries with COALESCE and IFNULL
 // Handles NULL aggregate results through standard COALESCE and dialect-specific IFNULL
-// Supports SUM, AVG, MAX, MIN with automatic NULL value protection
+// Supports SUM, AVG, MAX, MIN with NULL value protection
 //
 // gormcnm 提供 COALESCE 和 IFNULL 操作，实现 NULL 安全的 SQL 查询
 // 使用标准 COALESCE 或方言支持的 IFNULL 处理聚合函数中的 NULL 值
-// 支持 SUM、AVG、MAX、MIN，具备自动 NULL 值保护
+// 支持 SUM、AVG、MAX、MIN，提供 NULL 值保护
+
 package gormcnm
 
 import (
@@ -16,7 +17,7 @@ import (
 // COALESCE wraps SQL aggregates to handle NULL results
 // Uses the SQL standard COALESCE function available in most database systems
 // COALESCE 为处理 SQL 查询中的 NULL 值创建 COALESCE 函数包装器
-// 自动使用 SQL 标准的 COALESCE 函数，被大多数数据库系统支持
+// 使用 SQL 标准的 COALESCE 函数，被大多数数据库系统支持
 func (columnName ColumnName[TYPE]) COALESCE() *CoalesceNonNullGuardian {
 	return NewCoalesceNonNullGuardian("COALESCE", string(columnName))
 }
@@ -32,7 +33,7 @@ func (columnName ColumnName[TYPE]) IFNULLFN() *CoalesceNonNullGuardian {
 // CoalesceNonNullGuardian provides SQL aggregate functions with NULL value protection
 // Substitutes default values when the selected COALESCE/IFNULL expression encounters NULL
 // CoalesceNonNullGuardian 提供带有 NULL 值保护的 SQL 聚合函数
-// 自动使用 COALESCE 或 IFNULL 函数处理 NULL 值以提供默认值
+// 使用 COALESCE 或 IFNULL 函数处理 NULL 值以提供默认值
 type CoalesceNonNullGuardian struct {
 	method string // SQL function name: COALESCE/IFNULL // SQL 函数名（COALESCE 或 IFNULL）
 	column string // Column name used in the aggregate expression // 聚合表达式中的列名

@@ -1,9 +1,9 @@
 // Package gormcnm tests validate GORM scope function operations and integration
-// Auto verifies ScopeFunction type operations with GORM db.Scopes() method
+// Verifies ScopeFunction type operations with GORM db.Scopes() method
 // Tests examine scope composition, reusable where modifiers, and database integration
 //
 // gormcnm 测试包验证 GORM 作用域函数操作和集成
-// 自动验证 ScopeFunction 类型功能与 GORM db.Scopes() 方法
+// 验证 ScopeFunction 类型功能与 GORM db.Scopes() 方法
 // 测试涵盖作用域组合、可重用查询修饰符和数据库集成
 package gormcnm
 
@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/yylego/gormcnm/internal/tests"
 	"github.com/yylego/neatjson/neatjsons"
-	"github.com/yylego/rese"
 	"gorm.io/gorm"
 )
 
@@ -29,7 +28,6 @@ func TestOrdering_Scope(t *testing.T) {
 	)
 
 	db := tests.NewMemDB(t)
-	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
 	require.NoError(t, db.Save(&Example{
@@ -172,7 +170,8 @@ func TestSelectStatement_Scope(t *testing.T) {
 		}
 
 		var results []*Result
-		//这是因为 rank 是您查询中的实际字段，而 mark 是 rank 字段的别名。在 ORDER BY 子句中，您应该使用实际的列名（即 rank），而不是别名（即 mark）。
+		// rank is selected with the alias mark, so the results scan into Result.Mark
+		// rank 列以别名 mark 选出，结果扫描到 Result.Mark
 		require.NoError(t, db.Model(&Example{}).
 			Scopes(NewSx(columnName.Name()).
 				Combine(NewSx(columnRank.AsAlias("mark"))).
@@ -181,9 +180,9 @@ func TestSelectStatement_Scope(t *testing.T) {
 		t.Log(neatjsons.S(results))
 
 		require.Len(t, results, 2)
-		require.Equal(t, results[0].Name, "aaa")
-		require.Equal(t, results[0].Mark, 101)
-		require.Equal(t, results[1].Name, "abc")
-		require.Equal(t, results[1].Mark, 100)
+		require.Equal(t, "aaa", results[0].Name)
+		require.Equal(t, 101, results[0].Mark)
+		require.Equal(t, "abc", results[1].Name)
+		require.Equal(t, 100, results[1].Mark)
 	})
 }

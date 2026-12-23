@@ -1,9 +1,9 @@
 // Package main demonstrates basic gormcnm usage with Account CRUD operations
-// Auto shows column definitions, WHERE queries, UPDATE operations, and expression updates
+// Shows column definitions, WHERE queries, UPDATE operations, and expression updates
 // Runs with SQLite IN-MEMORY database to showcase type-safe column operations
 //
 // main 包演示 gormcnm 与 Account 增删改查操作的基本用法
-// 自动展示列定义、WHERE 查询、UPDATE 操作和表达式更新
+// 展示列定义、WHERE 查询、UPDATE 操作和表达式更新
 // 使用 SQLite 内存数据库运行以展示类型安全的列操作
 package main
 
@@ -55,19 +55,20 @@ func main() {
 
 	//UPDATE `accounts` SET `nickname`="Alice-2" WHERE `username` = "alice"
 	done.Done(db.Model(&account).Update(columnNickname.Kv("Alice-2")).Error)
-	//SELECT * FROM `accounts` WHERE username="alice" ORDER BY `accounts`.`username` LIMIT 1
+	//The account holds its primary key now, so GORM adds it as a second condition
+	//SELECT * FROM `accounts` WHERE username="alice" AND `accounts`.`username` = "alice" ORDER BY `accounts`.`username` LIMIT 1
 	done.Done(db.Where(columnUsername.Eq("alice")).First(&account).Error)
 	fmt.Println(neatjsons.S(account))
 
 	//UPDATE `accounts` SET `age`=18,`nickname`="Alice-3" WHERE `username` = "alice"
 	done.Done(db.Model(&account).Updates(columnNickname.Kw("Alice-3").Kw(columnAge.Kv(18)).AsMap()).Error)
-	//SELECT * FROM `accounts` WHERE username="alice" ORDER BY `accounts`.`username` LIMIT 1
+	//SELECT * FROM `accounts` WHERE username="alice" AND `accounts`.`username` = "alice" ORDER BY `accounts`.`username` LIMIT 1
 	done.Done(db.Where(columnUsername.Eq("alice")).First(&account).Error)
 	fmt.Println(neatjsons.S(account))
 
 	//UPDATE `accounts` SET `age`=age + 1 WHERE `username` = "alice"
 	done.Done(db.Model(&account).Update(columnAge.KeAdd(1)).Error)
-	//SELECT * FROM `accounts` WHERE username="alice" ORDER BY `accounts`.`username` LIMIT 1
+	//SELECT * FROM `accounts` WHERE username="alice" AND `accounts`.`username` = "alice" ORDER BY `accounts`.`username` LIMIT 1
 	done.Done(db.Where(columnUsername.Eq("alice")).First(&account).Error)
 	fmt.Println(neatjsons.S(account))
 }

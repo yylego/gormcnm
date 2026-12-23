@@ -3,7 +3,7 @@
 // Checks fallback values and both SQL forms against SQLite
 //
 // gormcnm 测试包验证 COALESCE 和 IFNULL 操作，实现 NULL 安全的聚合函数
-// 自动验证 CoalesceNonNullGuardian 功能，包含 SUM、AVG、MAX、MIN 操作
+// 验证 CoalesceNonNullGuardian 功能，包含 SUM、AVG、MAX、MIN 操作
 // 测试在 SQLite 上检查默认值以及两种 SQL 写法
 package gormcnm
 
@@ -12,7 +12,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"github.com/yylego/gormcnm/internal/tests"
-	"github.com/yylego/rese"
 )
 
 func TestCoalesceNonNullGuardian_Func(t *testing.T) {
@@ -24,7 +23,6 @@ func TestCoalesceNonNullGuardian_Func(t *testing.T) {
 	const columnRank = ColumnName[int]("rank")
 
 	db := tests.NewMemDB(t)
-	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
 	require.NoError(t, db.Save(&Example{
@@ -73,14 +71,14 @@ func TestCoalesceNonNullGuardian_Func(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, 289.5, value)
 	})
-	t.Run("sum-and-min", func(t *testing.T) {
+	t.Run("case-6", func(t *testing.T) {
 		var sum, minimum int
 		require.NoError(t, db.Model(&Example{}).Select(columnRank.COALESCE().Sum()).First(&sum).Error)
 		require.NoError(t, db.Model(&Example{}).Select(columnRank.COALESCE().Min()).First(&minimum).Error)
 		require.Equal(t, 579, sum)
 		require.Equal(t, 123, minimum)
 	})
-	t.Run("max-as-and-avg-as", func(t *testing.T) {
+	t.Run("case-7", func(t *testing.T) {
 		type resType struct {
 			High    int
 			Average float64
@@ -104,23 +102,22 @@ func TestCoalesceNonNullGuardian_Func_NoRows(t *testing.T) {
 	const columnRank = ColumnName[int]("rank")
 
 	db := tests.NewMemDB(t)
-	defer rese.F0(rese.P1(db.DB()).Close)
 
 	// A table with no rows: the aggregate is NULL, COALESCE turns it into the default value
 	// 空表：聚合结果是 NULL，COALESCE 把它换成默认值
 	require.NoError(t, db.AutoMigrate(&Example{}))
 
-	t.Run("blank-default-is-zero", func(t *testing.T) {
+	t.Run("case-1", func(t *testing.T) {
 		var value int
 		require.NoError(t, db.Model(&Example{}).Select(columnRank.COALESCE().Func("MAX", "")).First(&value).Error)
 		require.Equal(t, 0, value)
 	})
-	t.Run("custom-function-and-default", func(t *testing.T) {
+	t.Run("case-2", func(t *testing.T) {
 		var value int
 		require.NoError(t, db.Model(&Example{}).Select(columnRank.COALESCE().Func("MAX", "-1")).First(&value).Error)
 		require.Equal(t, -1, value)
 	})
-	t.Run("custom-function-default-and-alias", func(t *testing.T) {
+	t.Run("case-3", func(t *testing.T) {
 		type resType struct {
 			Low int
 		}

@@ -1,9 +1,9 @@
 // Package gormcnm_test provides comprehensive integration tests with gormcnm features
-// Auto validates column operations, where generation, and GORM integration patterns
+// Validates column operations, where generation, and GORM integration patterns
 // Tests demonstrate usage scenarios with an SQLite IN-MEMORY database
 //
 // gormcnm_test 包为 gormcnm 功能提供全面的集成测试
-// 自动验证列操作、查询生成和 GORM 集成模式
+// 验证列操作、查询生成和 GORM 集成模式
 // 测试展示了使用 SQLite 内存数据库的实际使用场景
 package gormcnm_test
 
@@ -15,7 +15,6 @@ import (
 	"github.com/yylego/gormcnm"
 	"github.com/yylego/gormcnm/internal/tests"
 	"github.com/yylego/neatjson/neatjsons"
-	"github.com/yylego/rese"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -36,7 +35,6 @@ func TestColumnOperationClass_Where(t *testing.T) {
 	operation := &gormcnm.ColumnOperationClass{}
 
 	db := tests.NewMemDB(t)
-	defer rese.F0(rese.P1(db.DB()).Close)
 
 	done.Done(db.AutoMigrate(&Example{}))
 	done.Done(db.Save(&Example{
@@ -115,7 +113,6 @@ func TestColumnOperationClass_Merge(t *testing.T) {
 	operation := &gormcnm.ColumnOperationClass{}
 
 	db := tests.NewMemDB(t)
-	defer rese.F0(rese.P1(db.DB()).Close)
 
 	done.Done(db.AutoMigrate(&Example{}))
 	done.Done(db.Save(&Example{
@@ -237,7 +234,6 @@ func TestColumnOperationClass_CountCaseWhen(t *testing.T) {
 	operation := &gormcnm.ColumnOperationClass{}
 
 	db := tests.NewMemDB(t)
-	defer rese.F0(rese.P1(db.DB()).Close)
 
 	done.Done(db.AutoMigrate(&Example{}))
 	done.Done(db.Save(&Example{
@@ -271,7 +267,9 @@ func TestColumnOperationClass_CountCaseWhen(t *testing.T) {
 		require.Equal(t, int64(1), res.Cnt)
 	})
 
-	t.Run("case-2-without-alias", func(t *testing.T) {
+	// The plain form comes without an alias
+	// 不带别名的写法
+	t.Run("case-3", func(t *testing.T) {
 		var cnt int64
 		stmt := operation.CountCaseWhen(columnType.Name() + "=" + "'xyz'")
 		t.Log(stmt)
@@ -279,15 +277,16 @@ func TestColumnOperationClass_CountCaseWhen(t *testing.T) {
 		require.Equal(t, int64(1), cnt)
 	})
 
-	t.Run("case-3", func(t *testing.T) {
+	t.Run("case-4", func(t *testing.T) {
 		var results []*Example
 		var qx = operation.NewQx(columnName.Eq("aaa")).AND1(columnType.Eq("xxx"))
 		t.Log(qx.Qs())
 		require.NoError(t, db.Model(&Example{}).Where(qx.Qx2()).Find(&results).Error)
-		t.Log(len(results))
+		require.Len(t, results, 1)
+		require.Equal(t, "aaa", results[0].Name)
 	})
 
-	t.Run("case-4", func(t *testing.T) {
+	t.Run("case-5", func(t *testing.T) {
 		var res resType
 		var qx = operation.NewQx(columnName.Eq("aaa")).AND1(columnType.Eq("xxx"))
 		t.Log(qx.Qs())
@@ -297,7 +296,7 @@ func TestColumnOperationClass_CountCaseWhen(t *testing.T) {
 		require.Equal(t, int64(1), res.Cnt)
 	})
 
-	t.Run("case-5", func(t *testing.T) {
+	t.Run("case-6", func(t *testing.T) {
 		var res resType
 		var qx = operation.NewQx(columnName.Eq("aaa")).AND1(columnType.Eq("xxx"))
 		t.Log(qx.Qs())
@@ -309,7 +308,9 @@ func TestColumnOperationClass_CountCaseWhen(t *testing.T) {
 		require.Equal(t, int64(1), res.Cnt)
 	})
 
-	t.Run("case-6-select-two-sxs", func(t *testing.T) {
+	// Two count statements go into one Select
+	// 两个计数语句合进一次 Select
+	t.Run("case-7", func(t *testing.T) {
 		type twoCountsType struct {
 			Cnt int64
 			Num int64
@@ -412,6 +413,15 @@ func TestColumnOperationClass_NewColumnValueMap(t *testing.T) {
 
 	require.Equal(t, gormcnm.ColumnValueMap{"rank": 100}, operation.NewColumnValueMap().Kw("rank", 100))
 	require.Equal(t, gormcnm.ColumnValueMap{"rank": 100}, operation.CreateColumnValueMap("rank", 100))
+	require.Equal(t, gormcnm.ColumnValueMap{"rank": 100}, operation.Kw("rank", 100))
+}
+
+func TestColumnOperationClass_NewSx(t *testing.T) {
+	operation := &gormcnm.ColumnOperationClass{}
+
+	sx := operation.NewSx("COUNT(CASE WHEN (name=?) THEN 1 END) as cnt", "aaa")
+	require.Equal(t, "COUNT(CASE WHEN (name=?) THEN 1 END) as cnt", sx.Qs())
+	require.Equal(t, []any{"aaa"}, sx.Args())
 }
 
 func TestColumnOperationClass_OK(t *testing.T) {
@@ -438,7 +448,6 @@ func TestColumnOperationClass_INNERJOIN(t *testing.T) {
 	require.Equal(t, "LEFT JOIN scores ON scores.student_id=students.id", operation.LEFTJOIN("scores").On(columnStudentID.OnEq(columnID)))
 	require.Equal(t, "RIGHT JOIN scores ON scores.student_id=students.id", operation.RIGHTJOIN("scores").On(columnStudentID.OnEq(columnID)))
 	require.Equal(t, "INNER JOIN scores ON scores.student_id=students.id", operation.INNERJOIN("scores").On(columnStudentID.OnEq(columnID)))
-	require.Equal(t, "CROSS JOIN scores ON scores.student_id=students.id", operation.CROSSJOIN("scores").On(columnStudentID.OnEq(columnID)))
 }
 
 func TestColumnOperationClass_CROSSJOIN(t *testing.T) {

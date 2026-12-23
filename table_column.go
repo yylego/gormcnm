@@ -3,8 +3,9 @@
 // Supports building complete column names with table association
 //
 // gormcnm 提供表限定列操作，用于多表查询
-// 自动创建带表前缀的列，用于 JOIN 操作和复杂查询
+// 创建带表前缀的列，用于 JOIN 操作和复杂查询
 // 支持构建完全限定的列名，具备表关联功能
+
 package gormcnm
 
 import (

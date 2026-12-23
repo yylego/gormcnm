@@ -1,10 +1,11 @@
 // Package gormcnm provides ORDER BY statement building operations with flexible sorting patterns
-// Auto creates Ordering instances with ASC/DESC direction support and combination logic
+// Creates Ordering instances with ASC/DESC direction support and combination logic
 // Supports building complex sorting clauses with multiple columns and GORM integration
 //
 // gormcnm 包提供 ORDER BY 语句构建操作，具有灵活的排序模式
-// 自动创建 Ordering 实例，支持 ASC/DESC 方向和组合逻辑
+// 创建 Ordering 实例，支持 ASC/DESC 方向和组合逻辑
 // 支持构建多列的复杂排序子句，具有 GORM 集成
+
 package gormcnm
 
 import "gorm.io/gorm"

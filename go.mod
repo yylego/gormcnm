@@ -24,7 +24,7 @@ require (
 	github.com/go-sql-driver/mysql v1.11.0 // indirect
 	github.com/jinzhu/inflection v1.0.0 // indirect
 	github.com/jinzhu/now v1.1.5 // indirect
-	github.com/mattn/go-sqlite3 v1.14.54 // indirect
+	github.com/mattn/go-sqlite3 v1.14.55 // indirect
 	github.com/yylego/erero v0.0.1 // indirect
 	github.com/yylego/formatgo v0.0.0 // indirect
 	github.com/yylego/printgo v0.0.0 // indirect

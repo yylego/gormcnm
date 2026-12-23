@@ -1,10 +1,9 @@
-// Package gormcnm provides type-safe column name operations with comprehensive SQL queries support
-// Auto handles comparisons, equivalence checks, range queries, pattern matching, and NULL value operations
-// Supports column aliases, raw column names, and dynamic SQL generation with compile-time type-safe features
+// Package gormcnm gives GORM type-safe column names.
+// A ColumnName[TYPE] builds conditions, update expressions, aggregates, ordering and aliases,
+// with argument types checked at compile time.
 //
-// gormcnm 包提供类型安全的列名操作，具有全面的 SQL 查询支持
-// 自动处理比较、等值检查、范围查询、模式匹配和 NULL 值操作
-// 支持列别名、原始列名和动态 SQL 生成，具有编译时类型安全特性
+// gormcnm 包为 GORM 提供类型安全的列名。
+// 用 ColumnName[TYPE] 拼出查询条件、更新表达式、聚合、排序和别名，参数类型在编译时检查。
 package gormcnm
 
 import (
@@ -18,7 +17,7 @@ Defines a reusable `ColumnName` type designed to streamline and optimize SQL sta
 It supports a wide range of SQL operations, including comparisons, equivalence checks, range lookups,
 pattern matching, and handling NULL values and boolean expressions. It also enables column aliases
 and access to raw column names, providing great adaptiveness and reducing human mistakes in database code.
-This package improves code readableness, reduces boilerplate, and simplifies complex statement construction, making it adaptable to dynamic SQL generation scenarios.
+With this package code reads with ease, boilerplate shrinks, and complex statements get simple to construct, which fits dynamic SQL generation scenarios.
 */
 
 /*
@@ -34,7 +33,7 @@ This package improves code readableness, reduces boilerplate, and simplifies com
 type ColumnName[TYPE any] string
 
 // Qs creates a SQL statement with a given op.
-// Returns the SQL fragment without param placeholders, used in raw SQL construction
+// Returns just the SQL fragment, the param values go to GORM apart from it
 // Most often used when building complex WHERE clauses with multiple conditions
 //
 // With GORM:
@@ -52,7 +51,7 @@ type ColumnName[TYPE any] string
 // Both generate: "WHERE name = ? AND type = ?"
 //
 // Qs 创建一个带有指定操作符的 SQL 语句。
-// 返回不带参数占位符的 SQL 片段，用于原始 SQL 构建
+// 只返回 SQL 片段，参数值另外传给 GORM
 // 最常用于构建带有多个条件的复杂 WHERE 子句
 //
 // 传统写法：
@@ -74,7 +73,7 @@ func (columnName ColumnName[TYPE]) Qs(op string) string {
 
 // Op creates a SQL statement with an op and a param.
 // Returns both SQL fragment and param value as a tuple used in GORM operations
-// Auto handles param binding and type-safe operations when using custom ops
+// Handles param binding and type-safe operations when using custom ops
 // Most flexible method when using custom SQL operations with param values
 //
 // With GORM:
@@ -93,7 +92,7 @@ func (columnName ColumnName[TYPE]) Qs(op string) string {
 //
 // Op 创建一个带有操作符和参数的 SQL 语句。
 // 返回 SQL 片段和参数值元组，用于 GORM 操作
-// 自动处理参数绑定和自定义操作符的类型安全
+// 处理参数绑定和自定义操作符的类型安全
 // 最灵活的带参数值自定义 SQL 操作方法
 //
 // 传统写法：
@@ -115,7 +114,7 @@ func (columnName ColumnName[TYPE]) Op(op string, x TYPE) (string, TYPE) {
 
 // Eq creates a SQL statement to check if the column equals a given value.
 // Most often used method when doing equivalence comparisons with type-safe operations and clean syntax
-// Auto generates "column=?" pattern with param binding when using GORM WHERE operations
+// Generates "column=?" pattern with param binding when using GORM WHERE operations
 // Core building block when constructing database queries and the foundation of type-safe SQL
 //
 // With GORM:
@@ -136,7 +135,7 @@ func (columnName ColumnName[TYPE]) Op(op string, x TYPE) (string, TYPE) {
 //
 // Eq 创建一个 SQL 语句来判断列是否等于给定的值。
 // 最常用的相等比较方法，具有类型安全和简洁语法
-// 自动生成 "column=?" 模式并为 GORM WHERE 操作绑定参数
+// 生成 "column=?" 模式并为 GORM WHERE 操作绑定参数
 // 所有数据库查询的基础构建块，类型安全 SQL 的基石
 //
 // 传统写法：
@@ -352,22 +351,22 @@ func (columnName ColumnName[TYPE]) BetweenAnd(arg1, arg2 TYPE) (string, TYPE, TY
 }
 
 // Between creates a SQL statement to check if the column's value is between two given values.
-// Auto provides most intuitive function name when doing range queries, enhancing the development experience
+// Provides the most intuitive function name when doing range queries, enhancing the development experience
 // Developers often search the "Between" keyword when looking up BETWEEN SQL operations
 //
 // Between 创建一个 SQL 语句来判断列的值是否介于两个给定的值之间。
-// 自动提供范围查询最直观的函数名，提升开发体验
+// 提供范围查询最直观的函数名，提升开发体验
 // 开发者查找 BETWEEN SQL 操作时通常搜索 "Between"
 func (columnName ColumnName[TYPE]) Between(arg1, arg2 TYPE) (string, TYPE, TYPE) {
 	return columnName.BetweenAND(arg1, arg2)
 }
 
 // NotBetween creates a SQL statement to check if the column's value is NOT between two given values.
-// Auto provides the counterpart to Between operation, completing range queries functions
+// Provides the counterpart to Between operation, completing range queries functions
 // Most often used to exclude specific value ranges from the results
 //
 // NotBetween 创建一个 SQL 语句来判断列的值是否不在两个给定的值之间。
-// 自动提供与 Between 操作对应的反向操作，完善范围查询功能
+// 提供与 Between 操作对应的反向操作，完善范围查询功能
 // 最常用于从查询结果中排除特定的值范围
 func (columnName ColumnName[TYPE]) NotBetween(arg1, arg2 TYPE) (string, TYPE, TYPE) {
 	return string(columnName) + " NOT BETWEEN ? AND ?", arg1, arg2

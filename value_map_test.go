@@ -3,7 +3,7 @@
 // Checks column-value mappings, batch updates, and value management
 //
 // gormcnm 测试包验证用于更新的列值映射操作
-// 自动验证 ColumnValueMap 功能与 GORM Updates 和 Save 操作
+// 验证 ColumnValueMap 功能与 GORM Updates 和 Save 操作
 // 测试涵盖键值映射、批量更新和值管理
 package gormcnm
 
@@ -12,7 +12,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"github.com/yylego/gormcnm/internal/tests"
-	"github.com/yylego/rese"
 )
 
 func TestColumnValueMap_Kw(t *testing.T) {
@@ -29,7 +28,6 @@ func TestColumnValueMap_Kw(t *testing.T) {
 	)
 
 	db := tests.NewMemDB(t)
-	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
 	require.NoError(t, db.Save(&Example{

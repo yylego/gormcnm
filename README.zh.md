@@ -45,7 +45,7 @@
 
 - 🎯 **核心价值**：使用类型安全操作避免硬编码列名
 - 🎯 **类型安全列操作**：泛型 `ColumnName[T]` 类型，编译时验证
-- ⚡ **零运行时开销**：类型检查在编译时完成
+- ⚡ **轻量实现**：类型在编译时检查，运行时这些方法只拼字符串
 - 🔄 **重命名安全查询**：IDE 自动补全和自动重命名支持
 - 🌍 **丰富查询操作**：全面的比较、范围、模式和聚合操作
 - 📋 **生态系统基础**：支持代码生成和仓储模式工具
@@ -113,19 +113,20 @@ func main() {
 
 	//UPDATE `accounts` SET `nickname`="Alice-2" WHERE `username` = "alice"
 	done.Done(db.Model(&account).Update(columnNickname.Kv("Alice-2")).Error)
-	//SELECT * FROM `accounts` WHERE username="alice" ORDER BY `accounts`.`username` LIMIT 1
+	//The account holds its primary key now, so GORM adds it as a second condition
+	//SELECT * FROM `accounts` WHERE username="alice" AND `accounts`.`username` = "alice" ORDER BY `accounts`.`username` LIMIT 1
 	done.Done(db.Where(columnUsername.Eq("alice")).First(&account).Error)
 	fmt.Println(neatjsons.S(account))
 
 	//UPDATE `accounts` SET `age`=18,`nickname`="Alice-3" WHERE `username` = "alice"
 	done.Done(db.Model(&account).Updates(columnNickname.Kw("Alice-3").Kw(columnAge.Kv(18)).AsMap()).Error)
-	//SELECT * FROM `accounts` WHERE username="alice" ORDER BY `accounts`.`username` LIMIT 1
+	//SELECT * FROM `accounts` WHERE username="alice" AND `accounts`.`username` = "alice" ORDER BY `accounts`.`username` LIMIT 1
 	done.Done(db.Where(columnUsername.Eq("alice")).First(&account).Error)
 	fmt.Println(neatjsons.S(account))
 
 	//UPDATE `accounts` SET `age`=age + 1 WHERE `username` = "alice"
 	done.Done(db.Model(&account).Update(columnAge.KeAdd(1)).Error)
-	//SELECT * FROM `accounts` WHERE username="alice" ORDER BY `accounts`.`username` LIMIT 1
+	//SELECT * FROM `accounts` WHERE username="alice" AND `accounts`.`username` = "alice" ORDER BY `accounts`.`username` LIMIT 1
 	done.Done(db.Where(columnUsername.Eq("alice")).First(&account).Error)
 	fmt.Println(neatjsons.S(account))
 }
@@ -294,6 +295,8 @@ db.Where(columnAge.Lte(65))      // <=
 | `KeAdd(n)`  | 表达式：加   | `db.Model(&student).Update(cls.Age.KeAdd(1))`           |
 | `KeSub(n)`  | 表达式：减   | `db.Model(&student).Update(cls.Score.KeSub(10))`        |
 
+`NameAddExcluded()` 用于 upsert 累加：把 `cls.Kw(cls.Wins.NameAddExcluded()).AsMap()` 经 `clause.Assignments` 放进 `clause.OnConflict`，插入撞上已有的行时，把带来的值加上去。PostgreSQL 和 SQLite 支持。
+
 ### ColumnValueMap 用法
 
 `ColumnValueMap` 用于多列更新，配合 `gormrepo.Updates`、`gormrepo.UpdatesM` 或 GORM 原生 `db.Updates` 使用。
@@ -364,8 +367,8 @@ db.Model(&account).Updates(
 // 创建 repo，传入列定义
 repo := gormrepo.NewRepo(&Account{}, (&Account{}).Columns())
 
-// gormrepo/gormclass 简洁写法
-repo := gormrepo.NewRepo(gormclass.Use(&Account{}))
+// 也可以用 gormrepo/gormclass 简洁写法
+// repo := gormrepo.NewRepo(gormclass.Use(&Account{}))
 
 // 类型安全查询
 account, err := repo.With(ctx, db).First(func(db *gorm.DB, cls *AccountColumns) *gorm.DB {
@@ -378,9 +381,9 @@ accounts, err := repo.With(ctx, db).Find(func(db *gorm.DB, cls *AccountColumns) 
 })
 
 // 类型安全更新
-err := repo.With(ctx, db).Updates(
+err = repo.With(ctx, db).Updates(
     func(db *gorm.DB, cls *AccountColumns) *gorm.DB {
-        return db.Where(cls.ID.Eq(1))
+        return db.Where(cls.Username.Eq("alice"))
     },
     func(cls *AccountColumns) map[string]any {
         return cls.Kw(cls.Age.Kv(26)).Kw(cls.Nickname.Kv("NewNick")).AsMap()
@@ -466,11 +469,11 @@ MIT 许可证 - 详见 [LICENSE](LICENSE)。
 2. **克隆**：克隆 Fork 的项目（`git clone https://github.com/yourname/repo-name.git`）
 3. **导航**：进入克隆的项目（`cd repo-name`）
 4. **分支**：创建功能分支（`git checkout -b feature/xxx`）
-5. **编码**：实现您的更改并编写全面的测试
+5. **编码**：实现您的更改，并给主要用法写测试
 6. **测试**：（Golang 项目）确保测试通过（`go test ./...`）并遵循 Go 代码风格约定
 7. **文档**：面向用户的更改需要更新文档
 8. **暂存**：暂存更改（`git add .`）
-9. **提交**：提交更改（`git commit -m "Add feature xxx"`）确保向后兼容的代码
+9. **提交**：提交更改（`git commit -m "Add feature xxx"`）
 10. **推送**：推送到分支（`git push origin feature/xxx`）
 11. **PR**：在 GitHub 上打开 Merge Request（在 GitHub 网页上）并提供详细描述
 

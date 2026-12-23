@@ -3,7 +3,7 @@
 // Runs with SQLite IN-MEMORY database to showcase Gt, Lt, Eq operations
 //
 // main 包演示 gormcnm 多条件 WHERE 查询的高级用法
-// 自动展示传统 GORM 查询与类型安全列操作的对比
+// 展示传统 GORM 查询与类型安全列操作的对比
 // 使用 SQLite 内存数据库运行以展示 Gt、Lt、Eq 操作
 package main
 

@@ -5,7 +5,7 @@
 // Tests examine condition logic, select statements, and column operations
 //
 // gormcnmstub_test 包通过集成测试验证存根实现
-// 自动使用真实 GORM 数据库操作验证存根包装函数
+// 使用真实 GORM 数据库操作验证存根包装函数
 // 测试涵盖查询条件、select 语句和列操作
 package gormcnmstub_test
 
@@ -18,7 +18,6 @@ import (
 	"github.com/yylego/gormcnm/gormcnmstub"
 	"github.com/yylego/gormcnm/internal/tests"
 	"github.com/yylego/neatjson/neatjsons"
-	"github.com/yylego/rese"
 	"gorm.io/gorm"
 )
 
@@ -36,7 +35,6 @@ func TestWhere(t *testing.T) {
 	)
 
 	db := tests.NewMemDB(t)
-	defer rese.F0(rese.P1(db.DB()).Close)
 
 	done.Done(db.AutoMigrate(&Example{}))
 	done.Done(db.Save(&Example{
@@ -113,7 +111,6 @@ func TestMerge(t *testing.T) {
 	const columnName = gormcnm.ColumnName[string]("name")
 
 	db := tests.NewMemDB(t)
-	defer rese.F0(rese.P1(db.DB()).Close)
 
 	done.Done(db.AutoMigrate(&Example{}))
 	done.Done(db.Save(&Example{
@@ -227,7 +224,6 @@ func TestCountCaseWhen(t *testing.T) {
 	)
 
 	db := tests.NewMemDB(t)
-	defer rese.F0(rese.P1(db.DB()).Close)
 
 	done.Done(db.AutoMigrate(&Example{}))
 	done.Done(db.Save(&Example{
@@ -266,7 +262,8 @@ func TestCountCaseWhen(t *testing.T) {
 		var qx = gormcnmstub.NewQx(columnName.Eq("aaa")).AND1(columnType.Eq("xxx"))
 		t.Log(qx.Qs())
 		require.NoError(t, db.Model(&Example{}).Where(qx.Qx2()).Find(&results).Error)
-		t.Log(len(results))
+		require.Len(t, results, 1)
+		require.Equal(t, "aaa", results[0].Name)
 	})
 
 	t.Run("case-4", func(t *testing.T) {

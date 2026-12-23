@@ -3,7 +3,7 @@
 // Checks AND, OR combinations, bound arguments, and GORM WHERE clause integration
 //
 // gormcnm 测试包验证查询连接词操作，具备参数绑定功能
-// 自动验证 QxConjunction 功能，包含语句和参数管理
+// 验证 QxConjunction 功能，包含语句和参数管理
 // 测试涵盖 AND、OR 组合、参数绑定和 GORM WHERE 子句集成
 package gormcnm
 
@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/yylego/gormcnm/internal/tests"
 	"github.com/yylego/neatjson/neatjsons"
-	"github.com/yylego/rese"
 	"gorm.io/gorm"
 )
 
@@ -29,7 +28,6 @@ func TestQxConjunction_QsArgs(t *testing.T) {
 	)
 
 	db := tests.NewMemDB(t)
-	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
 	require.NoError(t, db.Save(&Example{
@@ -84,7 +82,6 @@ func TestQxConjunction_QxN(t *testing.T) {
 	)
 
 	db := tests.NewMemDB(t)
-	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
 	require.NoError(t, db.Save(&Example{
@@ -130,7 +127,6 @@ func TestNewQx(t *testing.T) {
 	)
 
 	db := tests.NewMemDB(t)
-	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
 	require.NoError(t, db.Save(&Example{
@@ -176,7 +172,6 @@ func TestQx(t *testing.T) {
 	)
 
 	db := tests.NewMemDB(t)
-	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
 	require.NoError(t, db.Save(&Example{

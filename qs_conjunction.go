@@ -1,10 +1,11 @@
 // Package gormcnm provides conjunction operations to build complex WHERE clauses
-// Auto combines multiple conditions using AND, OR, NOT boolean operators
+// Combines multiple conditions using AND, OR, NOT boolean operators
 // Supports nested conditions and flexible queries composition with type-safe SQL generation
 //
 // gormcnm 提供查询语句连接词操作，用于构建复杂的 WHERE 子句
-// 自动使用 AND、OR、NOT 逻辑运算符组合多个条件
+// 使用 AND、OR、NOT 逻辑运算符组合多个条件
 // 支持嵌套条件和灵活的查询组合，具备类型安全的 SQL 生成
+
 package gormcnm
 
 import (

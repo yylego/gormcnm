@@ -13,9 +13,9 @@ import (
 )
 
 // NewDBRun runs a function with an in-mem SQLite database
-// Auto creates a temp database connection and handles cleanup
+// Creates a temp database connection and handles cleanup
 // NewDBRun 在内存数据库中运行函数，用于测试目的
-// 自动创建临时数据库连接并在函数执行后处理清理工作
+// 创建临时数据库连接并在函数执行后处理清理工作
 func NewDBRun(t *testing.T, run func(db *gorm.DB)) {
 	dsn := fmt.Sprintf("file:db-%s?mode=memory&cache=shared", uuid.New().String())
 	db := rese.P1(gorm.Open(sqlite.Open(dsn), &gorm.Config{

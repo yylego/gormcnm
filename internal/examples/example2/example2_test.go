@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/pkg/errors"
 	"github.com/stretchr/testify/require"
 	"github.com/yylego/done"
 	"github.com/yylego/gormcnm"
@@ -51,13 +50,11 @@ func TestExample(t *testing.T) {
 		}
 		{ //select an example data
 			var res Example
-			if err := db.Where(columnName.Eq("abc")).
+			require.NoError(t, db.Where(columnName.Eq("abc")).
 				Where(columnType.Eq(new("xyz"))).
 				Where(columnRank.Gt(new(100))).
 				Where(columnRank.Lt(new(200))).
-				First(&res).Error; err != nil {
-				panic(errors.WithMessage(err, "wrong"))
-			}
+				First(&res).Error)
 			fmt.Println(res)
 			require.Equal(t, 123, utils.Dereference(res.Rank))
 		}

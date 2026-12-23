@@ -1,9 +1,9 @@
 // Package gormcnm tests validate core column operations including math expressions and aggregates
-// Auto verifies ExprAdd, ExprSub, ExprMul, ExprDiv, ExprConcat, ExprReplace operations
+// Verifies ExprAdd, ExprSub, ExprMul, ExprDiv, ExprConcat, ExprReplace operations
 // Tests check basic expressions, aggregation functions, and column method operations
 //
 // gormcnm 测试包验证核心列操作，包括数学表达式和聚合函数
-// 自动验证 ExprAdd、ExprSub、ExprMul、ExprDiv、ExprConcat、ExprReplace 操作
+// 验证 ExprAdd、ExprSub、ExprMul、ExprDiv、ExprConcat、ExprReplace 操作
 // 测试涵盖基础表达式、聚合函数和列方法功能
 package gormcnm
 
@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/yylego/gormcnm/internal/tests"
 	"github.com/yylego/neatjson/neatjsons"
-	"github.com/yylego/rese"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 func TestColumnName_SafeCnm(t *testing.T) {
@@ -26,7 +26,6 @@ func TestColumnName_SafeCnm(t *testing.T) {
 	const columnCreate = ColumnName[string]("create")
 
 	db := tests.NewMemDB(t)
-	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
 	require.NoError(t, db.Save(&Example{
@@ -77,7 +76,6 @@ func TestColumnName_Count(t *testing.T) {
 	const columnName = ColumnName[string]("name")
 
 	db := tests.NewMemDB(t)
-	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
 	require.NoError(t, db.Save(&Example{
@@ -120,7 +118,6 @@ func TestColumnName_ArithmeticUpdates(t *testing.T) {
 	)
 
 	db := tests.NewMemDB(t)
-	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
 	require.NoError(t, db.Create(&Example{
@@ -169,6 +166,42 @@ func TestColumnName_ArithmeticUpdates(t *testing.T) {
 	})
 }
 
+func TestColumnName_NameAddExcluded(t *testing.T) {
+	type Example struct {
+		Name string `gorm:"primary_key;type:varchar(100);"`
+		Wins int    `gorm:"column:wins"`
+	}
+
+	const (
+		columnName = ColumnName[string]("name")
+		columnWins = ColumnName[int]("wins")
+	)
+
+	db := tests.NewMemDB(t)
+
+	require.NoError(t, db.AutoMigrate(&Example{}))
+
+	// The first round inserts the row, the second one adds onto it
+	upsert := clause.OnConflict{
+		Columns: []clause.Column{{
+			Name: columnName.Name(),
+		}},
+		DoUpdates: clause.Assignments(Kw(columnWins.NameAddExcluded()).AsMap()),
+	}
+	require.NoError(t, db.Clauses(upsert).Create(&Example{
+		Name: "aaa",
+		Wins: 2,
+	}).Error)
+	require.NoError(t, db.Clauses(upsert).Create(&Example{
+		Name: "aaa",
+		Wins: 3,
+	}).Error)
+
+	var one Example
+	require.NoError(t, db.Where(columnName.Eq("aaa")).First(&one).Error)
+	require.Equal(t, 5, one.Wins)
+}
+
 func TestColumnName_ConcatReplaceUpdates(t *testing.T) {
 	type Example struct {
 		ID      uint   `gorm:"primary_key"`
@@ -182,7 +215,6 @@ func TestColumnName_ConcatReplaceUpdates(t *testing.T) {
 	)
 
 	db := tests.NewMemDB(t)
-	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
 	require.NoError(t, db.Create(&Example{
@@ -234,7 +266,6 @@ func TestColumnName_AggregateOperations(t *testing.T) {
 	const columnScore = ColumnName[float64]("score")
 
 	db := tests.NewMemDB(t)
-	defer rese.F0(rese.P1(db.DB()).Close)
 
 	require.NoError(t, db.AutoMigrate(&Example{}))
 	require.NoError(t, db.Create(&Example{
@@ -253,7 +284,7 @@ func TestColumnName_AggregateOperations(t *testing.T) {
 		Score: 100,
 	}).Error)
 
-	t.Run("Sum", func(t *testing.T) {
+	t.Run("case-1", func(t *testing.T) {
 		type resType struct {
 			ScoreSum float64
 		}
@@ -263,7 +294,7 @@ func TestColumnName_AggregateOperations(t *testing.T) {
 		t.Log("sum:", res.ScoreSum)
 	})
 
-	t.Run("Avg", func(t *testing.T) {
+	t.Run("case-2", func(t *testing.T) {
 		type resType struct {
 			Average float64
 		}
@@ -273,14 +304,14 @@ func TestColumnName_AggregateOperations(t *testing.T) {
 		t.Log("avg:", res.Average)
 	})
 
-	t.Run("Max", func(t *testing.T) {
+	t.Run("case-3", func(t *testing.T) {
 		var maximum float64
 		require.NoError(t, db.Model(&Example{}).Select(columnScore.Max()).Scan(&maximum).Error)
 		require.Equal(t, 100.0, maximum)
 		t.Log("max:", maximum)
 	})
 
-	t.Run("MaxAs", func(t *testing.T) {
+	t.Run("case-4", func(t *testing.T) {
 		type resType struct {
 			Maximum float64
 		}
@@ -290,7 +321,7 @@ func TestColumnName_AggregateOperations(t *testing.T) {
 		t.Log("max:", res.Maximum)
 	})
 
-	t.Run("Min", func(t *testing.T) {
+	t.Run("case-5", func(t *testing.T) {
 		type resType struct {
 			Minimum float64
 		}
@@ -300,7 +331,7 @@ func TestColumnName_AggregateOperations(t *testing.T) {
 		t.Log("min:", res.Minimum)
 	})
 
-	t.Run("plain-forms", func(t *testing.T) {
+	t.Run("case-6", func(t *testing.T) {
 		// The plain forms come without an alias, fitting a scan into one value
 		// 不带别名的写法，适合只扫描一个值
 		var sum, avg, minimum float64
@@ -322,7 +353,6 @@ func TestColumnName_CountDistinct(t *testing.T) {
 	const columnGrade = ColumnName[string]("grade")
 
 	db := tests.NewMemDB(t)
-	defer rese.F0(rese.P1(db.DB()).Close)
 
 	// Three rows with two distinct grades, so COUNT and COUNT(DISTINCT) give different results
 	// 三行数据只有两个不同的年级，COUNT 和 COUNT(DISTINCT) 结果不同

@@ -1,10 +1,11 @@
 // Package gormcnm provides table JOIN operations to build multi-table data relationships
-// Auto creates LEFT JOIN, INNER JOIN, and custom JOIN operations with ON conditions
+// Creates LEFT JOIN, INNER JOIN, and custom JOIN operations with ON conditions
 // Supports building complex table relationships with type-safe join clause construction
 //
 // gormcnm 提供表 JOIN 操作，用于构建多表查询关系
-// 自动创建 LEFT JOIN、INNER JOIN 和自定义 JOIN 操作，包含 ON 条件
+// 创建 LEFT JOIN、INNER JOIN 和自定义 JOIN 操作，包含 ON 条件
 // 支持构建复杂的表关系，具备类型安全的连接子句构建
+
 package gormcnm
 
 import (
@@ -39,11 +40,11 @@ func (op *ColumnOperationClass) CROSSJOIN(tableName string) *TableJoin {
 
 // TableJoin represents a join operation on a table, including its type and name
 // Exposes LEFT, RIGHT, INNER, and CROSS joins
-// Auto generates correct SQL JOIN syntax with ON clause conditions
+// Generates correct SQL JOIN syntax with ON clause conditions
 //
 // TableJoin 表示表上的连接操作，包括连接类型和表名
 // 提供 LEFT、RIGHT、INNER 和 CROSS 连接
-// 自动生成适当的 SQL JOIN 语法和 ON 子句条件
+// 生成适当的 SQL JOIN 语法和 ON 子句条件
 type TableJoin struct {
 	whichJoin clause.JoinType // Type of join (LEFT, RIGHT, INNER, CROSS) // 连接类型（LEFT、RIGHT、INNER、CROSS）
 	tableName string          // Name of the table involved in the join // 参与连接的表名

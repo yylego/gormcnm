@@ -1,10 +1,11 @@
 // Package gormcnm provides column name creation and decoration operations with flexible patterns
-// Auto creates ColumnName instances with type inference and customizable decoration strategies
+// Creates ColumnName instances with type inference and customizable decoration strategies
 // Supports plain names, table-prefixed names, and custom transformation logic
 //
 // gormcnm 包提供列名创建和装饰操作，具有灵活的模式
-// 自动创建 ColumnName 实例，包含类型推断和可定制的装饰策略
+// 创建 ColumnName 实例，包含类型推断和可定制的装饰策略
 // 支持普通名称、表前缀名称和自定义转换逻辑
+
 package gormcnm
 
 import "github.com/yylego/must"

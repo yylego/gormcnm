@@ -1,10 +1,11 @@
 // Package gormcnm provides conjunction operations with statement and arguments binding
-// Auto handles complex WHERE clauses with argument binding and boolean operators
+// Handles complex WHERE clauses with argument binding and boolean operators
 // Supports building dynamic queries with type-safe argument management and GORM integration
 //
 // gormcnm 提供查询连接词操作，具备语句和参数绑定功能
-// 自动处理复杂的 WHERE 子句，包含参数绑定和逻辑运算符
+// 处理复杂的 WHERE 子句，包含参数绑定和逻辑运算符
 // 支持构建动态查询，具备类型安全的参数管理和 GORM 集成
+
 package gormcnm
 
 import "gorm.io/gorm"

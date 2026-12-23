@@ -1,10 +1,11 @@
 // Package gormcnm builds SELECT statements with custom column selection
-// Auto constructs SELECT clauses with column combinations, aliases, and aggregate functions
+// Constructs SELECT clauses with column combinations, aliases, and aggregate functions
 // Supports building complex SELECT queries with type-safe column management and GORM integration
 //
 // gormcnm 提供 SELECT 语句构建操作，用于自定义列选择
-// 自动构建 SELECT 子句，包含列组合、别名和聚合函数
+// 构建 SELECT 子句，包含列组合、别名和聚合函数
 // 支持构建复杂的 SELECT 操作，具备类型安全的列管理和 GORM 集成
+
 package gormcnm
 
 import (
@@ -15,7 +16,7 @@ import (
 
 // SelectStatement represents a SELECT statement with arguments used in GORM db.Select operations
 // Handles complex SELECT scenarios where conditions and arguments are needed
-// Auto combines multiple select statements with comma separation to form multi-column queries
+// Combines multiple select statements with comma separation to form multi-column queries
 //
 // Usage scenarios:
 // - Selecting plain column names needs no bound arguments
@@ -25,7 +26,7 @@ import (
 //
 // SelectStatement 表示用于 GORM db.Select 操作的 SELECT 语句及参数
 // 处理需要条件和参数的复杂 SELECT 场景
-// 自动使用逗号分隔合并多个 SELECT 语句进行多列查询
+// 使用逗号分隔合并多个 SELECT 语句进行多列查询
 //
 // 使用场景说明：
 // - 选择普通列名不需要绑定参数

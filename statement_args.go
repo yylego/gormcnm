@@ -1,10 +1,11 @@
 // Package gormcnm provides statement and arguments tuple handling in GORM queries operations
-// Auto manages SQL statements with argument binding and type conversion
+// Manages SQL statements with argument binding and type conversion
 // Supports driver.Valuer interface implementation, enabling custom types in GORM WHERE clauses
 //
 // gormcnm 提供语句和参数元组处理，用于 GORM 查询操作
-// 自动管理 SQL 语句及参数绑定和类型转换
+// 管理 SQL 语句及参数绑定和类型转换
 // 支持 driver.Valuer 接口实现，用于 GORM WHERE 子句中的自定义类型
+
 package gormcnm
 
 import (
@@ -20,7 +21,7 @@ import (
 // 在这个项目里，你需要传的是，查询字符串 stmt 和其参数列表 args... 而不是其它类型
 // 因此你需要传的是 db.Where(qx.Qx1())  db.Where(qx.Qx2())  db.Where(qx.Qx3()) 而不是 db.Where(qx)
 // 这块非常抱歉，但目前尚无特别好的解决方案，因为 Where 需要的是变长的参数列表，而 golang 不支持变长个数的返回值，返回个数组是没用的
-var valueIsNotCallable = errors.New("column.value() function is not callable")
+var valueIsNotCallable = errors.New("gormcnm: a condition is not a value, pass its statement to GORM, such as db.Where(qx.Qx1()) and db.Where(qs.Qs())")
 
 // statementArgumentsTuple represents a tuple of SQL statement and its arguments
 // Core building block in GORM queries construction with suitable argument handling
